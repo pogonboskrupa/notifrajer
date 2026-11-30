@@ -1,73 +1,20 @@
-# PIN Podsjetnik — PWA
+# ŠPD Nedim (notifrajer)
 
-Podsjetnik zaštićen PIN-om. Alarm se ne može ugasiti bez ispravnog koda.
+Lična aplikacija za rokove, šihtaricu, plan rada (s prevozom kombijima) i radnike, Šumarija Krupa.
+Jedan HTML fajl (`index.html`), bez servera i bez pretplate. Podaci su u pregledaču (IndexedDB) na uređaju.
 
-## Fajlovi
+## Pokretanje (GitHub Pages)
+1. Repo → Settings → Pages → Deploy from branch → `main` / `(root)`.
+2. Otvori `https://pogonboskrupa.github.io/notifrajer/`, pa u pregledaču izaberi „Dodaj na početni ekran”.
 
-```
-pin-reminder-pwa/
-├── index.html      ← Cijela aplikacija
-├── sw.js           ← Service worker (offline + notifikacije)
-├── manifest.json   ← PWA manifest
-├── icon-192.svg    ← Ikona (192×192)
-├── icon-512.svg    ← Ikona (512×512)
-└── README.md
-```
+## Podaci
+- Repo je javan, zato u njemu **nema ličnih podataka**. Na novom uređaju: u starom prikazu klikni „Preuzmi rezervnu kopiju”, a ovdje „Vrati iz kopije”.
+- Podaci se ne sinhronizuju između uređaja; koristi rezervnu kopiju.
 
-## Deployment (HTTPS je obavezan za PWA!)
+## Obavijesti na telefon (ntfy)
+1. Instaliraj aplikaciju **ntfy** i pretplati se na temu s dugim, teško pogodivim imenom.
+2. Na dnu aplikacije: „Obavijesti na telefon (ntfy)” → upiši istu temu → Uključeno → „Pošalji probnu obavijest”.
+3. Prikvačeni rokovi ostaju u traci obavijesti dok se ne završe; alarmi se zakazuju do 3 dana unaprijed. Sinhronizacija radi dok je aplikacija otvorena.
 
-### Opcija 1 — Netlify (besplatno, najlakše)
-1. Idi na https://netlify.com → "Add new site" → "Deploy manually"
-2. Prevuci cijeli folder na stranicu
-3. Gotovo! Netlify automatski daje HTTPS
-
-### Opcija 2 — GitHub Pages
-1. Napravi novi GitHub repozitorij
-2. Upload svih fajlova
-3. Settings → Pages → Deploy from branch (main)
-4. URL: https://[tvoj-username].github.io/[repo-name]
-
-### Opcija 3 — Vercel
-```bash
-npm i -g vercel
-cd pin-reminder-pwa
-vercel
-```
-
-### Opcija 4 — Lokalno testiranje
-```bash
-# Trebaš HTTPS lokalno (SW ne radi na http://)
-npx serve . --ssl-cert cert.pem --ssl-key key.pem
-# ILI koristi ngrok:
-npx serve .
-ngrok http 3000
-```
-
-## Kako koristiti
-
-1. **Otvori** aplikaciju u pregledaču (Chrome, Edge, Firefox, Safari)
-2. **Postavi PIN** (4–6 brojeva) pri prvom pokretanju
-3. **Dozvoli notifikacije** kad te pita (bitno za pozadinski rad!)
-4. **Instaliraj** na uređaj (pojavljuje se gumb "Instaliraj" ili banner u pregledaču)
-5. **Dodaj podsjetnike** s vremenom i ponavljanjem
-6. Kad alarm zazvoni — ne možeš ga ugasiti bez PIN-a!
-
-## Tabovi
-
-- **Dodaj / Lista** — podsjetnici s alarmom zaštićenim PIN-om
-- **Bilješke** — kategorije (npr. „More", „Kamp") i unutar svake lista stvari koje ti trebaju, s kvačicom za odrađeno
-- **Kalendar** — mjesečni pregled; klikni na dan i dodaj šta i kad trebaš uraditi (tačkica označava dane sa zadacima)
-- **⚙** — PIN, notifikacije, brisanje podataka
-
-## Tehničke napomene
-
-- **Service Worker** (`sw.js`) prima poruke iz aplikacije i planira notifikacije
-- **Web Audio API** generira zvuk alarma
-- **localStorage** čuva PIN i podsjetnike lokalno
-- **Offline podrška** — aplikacija radi bez interneta nakon prvog učitavanja
-- **iOS Safari**: Mora biti instalirana kao PWA (Add to Home Screen) za pozadinske notifikacije
-
-## Sigurnost
-
-- PIN se čuva lokalno u localStorage (nije enkriptiran)
-- Za produkcijsku upotrebu, preporučuje se hashing PIN-a (npr. SHA-256 via Web Crypto API)
+## Arhiva
+Stara PIN aplikacija je u `pin-podsjetnik-arhiva/` i radi samostalno.
