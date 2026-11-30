@@ -711,10 +711,11 @@ const PRAZNICI = {"03-01":"Dan nezavisnosti","11-25":"Dan državnosti"};
 const KATEGORIJE = ["Proizvodnja", "Priprema", "Certificiranje", "Pregled odjela", "Ostalo"];
 const COLS = ["rokovi","dani","plan","radnici","meta"];
 
-// Verzije: kod svake izmjene povećaj APP_VERSION i dodaj stavku na vrh liste.
-const APP_VERSION = "4.0";
+// Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
+// dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
+const APP_VERSION = "1.0";
 const CHANGELOG = [
-  { v: "4.0", datum: "30.11.2026", stavke: [
+  { v: "1.0", datum: "30.11.2026", stavke: [
     "Android aplikacija: prikvačeni rokovi ostaju u traci obavijesti (nativno, bez ntfy), alarmi rade i kad je aplikacija zatvorena i vraćaju se nakon restarta telefona. Dugmad na obavijesti: Završeno, Potvrdi, Odgodi 1h.",
     "ntfy obavijesti sada imaju naslov, otvaraju aplikaciju dodirom i imaju dugmad.",
   ] },
