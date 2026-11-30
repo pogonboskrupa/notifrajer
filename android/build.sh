@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${ANDROID_JAR:=/tmp/apk/tools/android.jar}"
 : "${KEYSTORE:=$HOME/spd-nedim-keystore.jks}"
+: "${KS_PASS:=spdnedim}"
 : "${VERSION_NAME:=1.0}"; : "${VERSION_CODE:=41}"
 DX=/usr/lib/android-sdk/build-tools/debian/dx
 rm -rf build assets && mkdir -p build/classes assets && cp ../index.html assets/index.html
@@ -15,8 +16,10 @@ aapt package -f -M AndroidManifest.xml -S res -A assets -I "$ANDROID_JAR" \
 (cd build && aapt add unsigned.apk classes.dex >/dev/null)
 zipalign -f -p 4 build/unsigned.apk build/aligned.apk
 if [ ! -f "$KEYSTORE" ]; then
-  keytool -genkeypair -keystore "$KEYSTORE" -storepass spdnedim -keypass spdnedim -alias spd -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=SPD Nedim"
+  # U CI-ju nikad ne pravi novi ključ: APK potpisan drugim ključem se ne instalira preko stare verzije.
+  [ -z "${CI:-}" ] || { echo "Ključ $KEYSTORE ne postoji (provjeri secret KEYSTORE_BASE64)" >&2; exit 1; }
+  keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias spd -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=SPD Nedim"
 fi
-apksigner sign --ks "$KEYSTORE" --ks-pass pass:spdnedim --key-pass pass:spdnedim --out ../spd-nedim.apk build/aligned.apk
+apksigner sign --ks "$KEYSTORE" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" --out ../spd-nedim.apk build/aligned.apk
 apksigner verify --print-certs ../spd-nedim.apk | head -3
 ls -la ../spd-nedim.apk

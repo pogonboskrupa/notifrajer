@@ -25,3 +25,9 @@ Stara PIN aplikacija je u `pin-podsjetnik-arhiva/` i radi samostalno.
 - Aplikacija ima ugrađen isti program i radi bez interneta. Podaci su u aplikaciji, odvojeni od pregledača, pa ih prebaci preko „Preuzmi rezervnu kopiju” / „Vrati iz kopije”.
 - Kopije, CSV i slike se spremaju u mapu Preuzimanja.
 - Gradnja: `android/build.sh` (potrebni `aapt`, `dalvik-exchange`, `zipalign`, `apksigner`, JDK i `android.jar`). Ključ za potpis (`*.jks`) nije u repou; nova verzija mora biti potpisana istim ključem da se instalira preko stare.
+
+## Automatska gradnja APK (GitHub Actions)
+Workflow `.github/workflows/apk.yml` gradi i potpisuje APK pri svakoj promjeni `index.html` ili `android/` na `main` (ili ručno: Actions → „Gradnja APK“ → Run workflow). APK je u artefaktu `spd-nedim-apk`, a na `main` se i sam upiše u repo.
+Jednokratno postavi secrete (Settings → Secrets and variables → Actions):
+- `KEYSTORE_BASE64`: postojeći ključ, `base64 -w0 ~/spd-nedim-keystore.jks`. Mora biti isti ključ kao za staru verziju.
+- `KEYSTORE_PASSWORD` (opcionalno, default `spdnedim`).
