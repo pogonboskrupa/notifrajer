@@ -15,6 +15,7 @@ Jedan HTML fajl (`index.html`), bez servera i bez pretplate. Podaci su u pregled
 1. Instaliraj aplikaciju **ntfy** i pretplati se na temu s dugim, teško pogodivim imenom.
 2. Na dnu aplikacije: „Obavijesti na telefon (ntfy)” → upiši istu temu → Uključeno → „Pošalji probnu obavijest”.
 3. Prikvačeni rokovi ostaju u traci obavijesti dok se ne završe; alarmi se zakazuju do 3 dana unaprijed. Sinhronizacija radi dok je aplikacija otvorena.
+4. Obavijesti imaju naslov, a ako je aplikacija hostana preko https, dodir otvara aplikaciju. Dugmad „Završeno”, „Odgodi 1h” i „Potvrdi” šalju naredbu na pomoćnu temu `<tema>-cmd`, koju aplikacija pročita pri sljedećem usklađivanju (kad je otvorena); pretplata na tu temu nije potrebna.
 
 ## Arhiva
 Stara PIN aplikacija je u `pin-podsjetnik-arhiva/` i radi samostalno.

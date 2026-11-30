@@ -3066,21 +3066,53 @@ const ntfyUrl = (c, seq) => `${c.server.replace(/\/+$/, "")}/${encodeURIComponen
 async function ntfyHttp(method, url, body, headers) {
   const r = await fetch(url, { method, body, headers });
   if (!r.ok && !(method === "DELETE" && r.status === 404)) throw new Error(`ntfy je vratio ${r.status}`);
+  return r;
+}
+// Title/Click/Actions idu kao query parametri: HTTP headeri ne smiju sadržavati š/đ/č/ć/ž i emoji.
+const ntfyQuery = o => { const q = new URLSearchParams(); for (const [k, v] of Object.entries(o)) if (v) q.set(k, v); return q.size ? "?" + q : ""; };
+// Adresa aplikacije za Click; samo kad je stranica hostana preko https (ne file://).
+const ntfyClick = () => (location.protocol === "https:" ? location.origin + location.pathname : "");
+// Dugmad na obavijesti šalju naredbu na pomoćnu temu "<tema>-cmd"; aplikacija je pročita pri sljedećem usklađivanju.
+const ntfyCmdUrl = c => ntfyUrl({ ...c, topic: c.topic + "-cmd" });
+const ntfyAkcija = (c, label, cmd, id) => `http, ${label}, ${ntfyCmdUrl(c)}, method=POST, body=${cmd}:${id}, clear=true`;
+const NTFY_CMD = "mojiRokovi.ntfyCmd.v1";
+function ntfyPrimjeniNaredbu(cmd, id) {
+  const t = list("rokovi").find(x => x.id === id);
+  if (!t) return;
+  if (cmd === "done" && !t.done) toggleRok(t);
+  else if (cmd === "ack") alarmOznaci(t, { alarmAck: t.alarmAt });
+  else if (cmd === "snooze") alarmOznaci(t, { alarmOpt: "custom", alarmAt: new Date(Date.now() + 36e5).toISOString(), alarmAck: "" });
+}
+async function ntfyPrimiNaredbe(c) {
+  let since = localStorage.getItem(NTFY_CMD);
+  if (!since) { localStorage.setItem(NTFY_CMD, String(Math.floor(Date.now() / 1000))); return; }
+  const r = await ntfyHttp("GET", `${ntfyCmdUrl(c)}/json?poll=1&since=${encodeURIComponent(since)}`);
+  for (const line of (await r.text()).split("\n")) {
+    if (!line.trim()) continue;
+    let m; try { m = JSON.parse(line); } catch (e) { continue; }
+    if (m.event !== "message") continue;
+    const [cmd, ...rest] = String(m.message || "").split(":");
+    ntfyPrimjeniNaredbu(cmd, rest.join(":"));
+    since = m.id;
+    try { localStorage.setItem(NTFY_CMD, since); } catch (e) { /* ignoriši */ }
+  }
 }
 // Šta treba biti na telefonu: prikvačeni rokovi (do završetka) i nadolazeći alarmi (zakazana isporuka, ntfy dozvoljava do 3 dana).
-function ntfyZeljeno() {
+function ntfyZeljeno(c) {
   const out = {}, sad = Date.now();
   for (const t of list("rokovi")) {
     if (t.done) continue;
-    const info = [t.due ? `Rok ${fmtTime(t.due)}` : "Bez roka", t.napomena].filter(Boolean).join(" · ");
+    const tekst = [t.due ? `Rok ${fmtTime(t.due)}` : "Bez roka", t.napomena].filter(Boolean).join(" · ");
+    const click = ntfyClick();
     if (t.prikvaceno) {
-      const tekst = `📌 ${t.title}\n${info}`;
-      out[`rok-${t.id}`] = { tekst, headers: { Tags: "pushpin", Priority: "3" }, hash: tekst };
+      const q = { title: `📌 ${t.title}`, click, actions: ntfyAkcija(c, "Završeno", "done", t.id) };
+      out[`rok-${t.id}`] = { tekst, q, headers: { Tags: "pushpin", Priority: "3" }, hash: `${q.title}\n${tekst}` };
     }
     if (t.alarmAt && t.alarmAck !== t.alarmAt) {
-      const kad = Date.parse(t.alarmAt), tekst = `🔔 ${t.title}\n${info}`;
-      const hash = `${tekst}|${t.alarmAt}`;
-      if (kad > sad + 15000 && kad < sad + 3 * 864e5) out[`alarm-${t.id}`] = { tekst, headers: { "X-Delay": String(Math.floor(kad / 1000)), Tags: "alarm_clock", Priority: "4" }, hash };
+      const kad = Date.parse(t.alarmAt);
+      const q = { title: `🔔 ${t.title}`, click, actions: [ntfyAkcija(c, "Odgodi 1h", "snooze", t.id), ntfyAkcija(c, "Potvrdi", "ack", t.id)].join("; ") };
+      const hash = `${q.title}\n${tekst}|${t.alarmAt}`;
+      if (kad > sad + 15000 && kad < sad + 3 * 864e5) out[`alarm-${t.id}`] = { tekst, q, headers: { "X-Delay": String(Math.floor(kad / 1000)), Tags: "alarm_clock", Priority: "4" }, hash };
       else if (kad <= sad + 15000) out[`alarm-${t.id}`] = { prosao: true, hash };
     }
   }
@@ -3095,11 +3127,12 @@ async function ntfySync() {
   try { st = JSON.parse(localStorage.getItem(NTFY_STATE) || "{}"); } catch (e) { st = {}; }
   const msg = $("#ntfyMsg");
   try {
-    const zel = ntfyZeljeno();
+    await ntfyPrimiNaredbe(c);
+    const zel = ntfyZeljeno(c);
     for (const [seq, d] of Object.entries(zel)) {
       if (st[seq] === d.hash) continue;
       if (d.prosao) { if (st[seq]) st[seq] = d.hash; continue; } // alarm je već isporučen; ne šalji ponovo
-      await ntfyHttp("POST", ntfyUrl(c, seq), d.tekst, d.headers);
+      await ntfyHttp("POST", ntfyUrl(c, seq) + ntfyQuery(d.q), d.tekst, d.headers);
       st[seq] = d.hash;
     }
     // Završeno, isključeno, obrisano ili potvrđeno u aplikaciji: ukloni obavijest s telefona.
