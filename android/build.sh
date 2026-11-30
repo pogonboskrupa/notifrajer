@@ -17,6 +17,6 @@ zipalign -f -p 4 build/unsigned.apk build/aligned.apk
 if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -keystore "$KEYSTORE" -storepass spdnedim -keypass spdnedim -alias spd -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=SPD Nedim"
 fi
-apksigner sign --ks "$KEYSTORE" --ks-pass pass:spdnedim --key-pass pass:spdnedim --out ../spd-nedim.apk build/aligned.apk
+apksigner sign --ks "$KEYSTORE" --ks-pass pass:spdnedim --key-pass pass:spdnedim --out ../spd-nedim.apk build/aligned.apk && rm -f ../spd-nedim.apk.idsig
 apksigner verify --print-certs ../spd-nedim.apk | head -3
 ls -la ../spd-nedim.apk

@@ -712,8 +712,11 @@ const KATEGORIJE = ["Proizvodnja", "Priprema", "Certificiranje", "Pregled odjela
 const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION i dodaj stavku na vrh liste.
-const APP_VERSION = "3.9";
+const APP_VERSION = "3.9.1";
 const CHANGELOG = [
+  { v: "3.9.1", datum: "30.11.2026", stavke: [
+    "ntfy: provjera imena teme (samo slova bez kvačica, brojevi, - i _) i jasnija poruka kad server vrati 404.",
+  ] },
   { v: "3.9", datum: "30.11.2026", stavke: [
     "Android aplikacija (APK): isti program u svojoj aplikaciji, radi bez interneta. Rezervne kopije, CSV i slike se spremaju u mapu Preuzimanja, a slika prevoza se šalje direktno u WhatsApp ili Viber.",
   ] },
@@ -3062,10 +3065,15 @@ const ntfyCfg = () => {
   try { c = JSON.parse(localStorage.getItem(NTFY_KEY) || "{}"); } catch (e) { c = {}; }
   return { server: "https://ntfy.sh", topic: "", on: false, ...c };
 };
+const NTFY_TEMA = /^[-_A-Za-z0-9]{1,64}$/;
 const ntfyUrl = (c, seq) => `${c.server.replace(/\/+$/, "")}/${encodeURIComponent(c.topic)}${seq ? "/" + encodeURIComponent(seq) : ""}`;
 async function ntfyHttp(method, url, body, headers) {
   const r = await fetch(url, { method, body, headers });
-  if (!r.ok && !(method === "DELETE" && r.status === 404)) throw new Error(`ntfy je vratio ${r.status}`);
+  if (!r.ok && !(method === "DELETE" && r.status === 404)) {
+    throw new Error(r.status === 404
+      ? "ntfy je vratio 404. Provjeri temu (samo slova bez kvačica, brojevi, - i _, najviše 64 znaka) i server."
+      : `ntfy je vratio ${r.status}`);
+  }
 }
 // Šta treba biti na telefonu: prikvačeni rokovi (do završetka) i nadolazeći alarmi (zakazana isporuka, ntfy dozvoljava do 3 dana).
 function ntfyZeljeno() {
@@ -3090,6 +3098,7 @@ let ntfyBusy = false, ntfyTimer = 0;
 async function ntfySync() {
   const c = ntfyCfg();
   if (!c.on || !c.topic || ntfyBusy) return;
+  if (!NTFY_TEMA.test(c.topic)) { const m = $("#ntfyMsg"); if (m) m.textContent = "Tema smije imati samo slova bez kvačica, brojeve, - i _ (bez razmaka i tačaka)."; return; }
   ntfyBusy = true;
   let st = {};
   try { st = JSON.parse(localStorage.getItem(NTFY_STATE) || "{}"); } catch (e) { st = {}; }
@@ -3125,6 +3134,7 @@ function initNtfy() {
   const spremi = () => {
     const n = { server: $("#ntfyServer").value.trim() || "https://ntfy.sh", topic: $("#ntfyTopic").value.trim(), on: $("#ntfyOn").checked };
     if (!/^https:\/\//.test(n.server)) { $("#ntfyMsg").textContent = "Server mora počinjati s https://"; return; }
+    if (n.topic && !NTFY_TEMA.test(n.topic)) { $("#ntfyMsg").textContent = "Tema smije imati samo slova bez kvačica, brojeve, - i _ (bez razmaka i tačaka)."; return; }
     try { localStorage.setItem(NTFY_KEY, JSON.stringify(n)); } catch (e) { /* ignoriši */ }
     ntfySoon();
   };
@@ -3132,7 +3142,7 @@ function initNtfy() {
   $("#ntfyTest").onclick = async () => {
     spremi();
     const cfg = ntfyCfg();
-    if (!cfg.topic) return ($("#ntfyMsg").textContent = "Upiši temu.");
+    if (!cfg.topic || !NTFY_TEMA.test(cfg.topic)) return ($("#ntfyMsg").textContent = "Upiši ispravnu temu (slova bez kvačica, brojevi, - i _).");
     try { await ntfyHttp("POST", ntfyUrl(cfg), "Probna obavijest iz ŠPD Nedim", { Tags: "white_check_mark" }); $("#ntfyMsg").textContent = "Poslano. Provjeri telefon."; }
     catch (e) { $("#ntfyMsg").textContent = "Nije poslano: " + errMsg(e); }
   };
