@@ -92,11 +92,14 @@ final class Notifs {
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static Notification.Action action(Context c, String label, String cmd, String id) {
+    private static PendingIntent cmdPi(Context c, String cmd, String id) {
         Intent i = new Intent(c, ActionReceiver.class).setAction(ACT_CMD).setData(Uri.parse("spd://" + cmd + "/" + Uri.encode(id)))
                 .putExtra("cmd", cmd).putExtra("id", id);
-        PendingIntent pi = PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Action.Builder(0, label, pi).build();
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static Notification.Action action(Context c, String label, String cmd, String id) {
+        return new Notification.Action.Builder(0, label, cmdPi(c, cmd, id)).build();
     }
 
     private static Notification.Builder builder(Context c, String ch) {
@@ -109,6 +112,8 @@ final class Notifs {
                 .setContentTitle(o.optString("title")).setContentText(o.optString("text"))
                 .setStyle(new Notification.BigTextStyle().bigText(o.optString("text")))
                 .setOngoing(true).setShowWhen(false).setContentIntent(open(c))
+                // Android 14+ dopušta odbacivanje trajnih obavijesti; prikvačeni rok se odmah vraća.
+                .setDeleteIntent(cmdPi(c, "repost", id))
                 .addAction(action(c, "Završeno", "done", id)).build();
         nm(c).notify("pin:" + id, 0, n);
     }
@@ -147,6 +152,14 @@ final class Notifs {
 
     /** Dugme na obavijesti: odmah primijeni lokalno (radi i kad je aplikacija zatvorena), a JS preuzme naredbu pri otvaranju. */
     static void command(Context c, String cmd, String id) {
+        if ("repost".equals(cmd)) {
+            JSONArray items = load(c);
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject o = items.optJSONObject(i);
+                if (id.equals(o.optString("id")) && o.optBoolean("pin")) postPinned(c, o);
+            }
+            return;
+        }
         long ts = System.currentTimeMillis() + SNOOZE_MS;
         JSONArray a = load(c), out = new JSONArray();
         for (int i = 0; i < a.length(); i++) {
