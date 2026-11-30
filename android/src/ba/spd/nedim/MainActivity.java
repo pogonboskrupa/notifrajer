@@ -6,6 +6,8 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -54,6 +56,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
+        web.addJavascriptInterface(new NotifBridge(), "AndroidNotif");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -166,6 +169,23 @@ public class MainActivity extends Activity {
         if (p.endsWith(".png")) return "image/png";
         if (p.endsWith(".svg")) return "image/svg+xml";
         return "application/octet-stream";
+    }
+
+    /** Nativne obavijesti (vidi Notifs). */
+    private class NotifBridge {
+        @JavascriptInterface
+        public void sync(final String json) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+                }
+            });
+            Notifs.sync(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public String takeCommands() { return Notifs.takeCommands(MainActivity.this); }
     }
 
     /** Spremanje u Preuzimanja u komadima (begin, chunk, end) i dijeljenje zadnjeg fajla. */

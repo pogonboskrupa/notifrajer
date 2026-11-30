@@ -712,8 +712,12 @@ const KATEGORIJE = ["Proizvodnja", "Priprema", "Certificiranje", "Pregled odjela
 const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION i dodaj stavku na vrh liste.
-const APP_VERSION = "3.9";
+const APP_VERSION = "4.0";
 const CHANGELOG = [
+  { v: "4.0", datum: "30.11.2026", stavke: [
+    "Android aplikacija: prikvačeni rokovi ostaju u traci obavijesti (nativno, bez ntfy), alarmi rade i kad je aplikacija zatvorena i vraćaju se nakon restarta telefona. Dugmad na obavijesti: Završeno, Potvrdi, Odgodi 1h.",
+    "ntfy obavijesti sada imaju naslov, otvaraju aplikaciju dodirom i imaju dugmad.",
+  ] },
   { v: "3.9", datum: "30.11.2026", stavke: [
     "Android aplikacija (APK): isti program u svojoj aplikaciji, radi bez interneta. Rezervne kopije, CSV i slike se spremaju u mapu Preuzimanja, a slika prevoza se šalje direktno u WhatsApp ili Viber.",
   ] },
@@ -974,7 +978,7 @@ function applyOp(op) {
 function put(path, data) {
   const op = { path, data, tries: 0 };
   applyOp(op);
-  if (STANDALONE) { saveLocal(); renderAll(); ntfySoon(); return; }
+  if (STANDALONE) { saveLocal(); renderAll(); ntfySoon(); nativeSoon(); return; }
   state.queue = state.queue.filter(o => o.path !== path);
   state.queue.push(op);
   saveLocal();
@@ -3055,6 +3059,29 @@ async function bootStandalone() {
   selectDay(state.sel);
   checkNotifications();
 }
+// ---------- Nativne obavijesti (samo u Android aplikaciji): traka, alarmi i restart ----------
+const NATIVE = typeof AndroidNotif !== "undefined";
+function nativeSync() {
+  if (!NATIVE) return;
+  try {
+    // Naredbe s dugmadi (Završeno/Potvrdi/Odgodi) primijeni prije slanja stanja, da se ne vrati ono što je već završeno.
+    for (const line of AndroidNotif.takeCommands().split("\n")) {
+      const [cmd, id, ts] = line.split("|");
+      if (cmd && id) ntfyPrimjeniNaredbu(cmd, id, Number(ts));
+    }
+    const items = list("rokovi").filter(t => !t.done).map(t => ({
+      id: t.id, title: t.title, text: [t.due ? `Rok ${fmtTime(t.due)}` : "Bez roka", t.napomena].filter(Boolean).join(" · "),
+      pin: !!t.prikvaceno, at: t.alarmAt && t.alarmAck !== t.alarmAt ? Date.parse(t.alarmAt) || 0 : 0,
+    })).filter(i => i.pin || i.at);
+    AndroidNotif.sync(JSON.stringify(items));
+  } catch (e) { console.error("nativeSync", e); }
+}
+let nativeTimer = 0;
+const nativeSoon = () => { clearTimeout(nativeTimer); nativeTimer = setTimeout(nativeSync, 500); };
+if (NATIVE) {
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) nativeSoon(); });
+  setInterval(nativeSync, 60000);
+}
 // ---------- ntfy: obavijesti u traci telefona (samo samostalna verzija; artifact ne smije zvati vanjske servere) ----------
 const NTFY_KEY = "mojiRokovi.ntfy.v1", NTFY_STATE = "mojiRokovi.ntfyState.v1";
 const ntfyCfg = () => {
@@ -3076,12 +3103,12 @@ const ntfyClick = () => (location.protocol === "https:" ? location.origin + loca
 const ntfyCmdUrl = c => ntfyUrl({ ...c, topic: c.topic + "-cmd" });
 const ntfyAkcija = (c, label, cmd, id) => `http, ${label}, ${ntfyCmdUrl(c)}, method=POST, body=${cmd}:${id}, clear=true`;
 const NTFY_CMD = "mojiRokovi.ntfyCmd.v1";
-function ntfyPrimjeniNaredbu(cmd, id) {
+function ntfyPrimjeniNaredbu(cmd, id, ts) {
   const t = list("rokovi").find(x => x.id === id);
   if (!t) return;
   if (cmd === "done" && !t.done) toggleRok(t);
   else if (cmd === "ack") alarmOznaci(t, { alarmAck: t.alarmAt });
-  else if (cmd === "snooze") alarmOznaci(t, { alarmOpt: "custom", alarmAt: new Date(Date.now() + 36e5).toISOString(), alarmAck: "" });
+  else if (cmd === "snooze") alarmOznaci(t, { alarmOpt: "custom", alarmAt: new Date(ts > Date.now() - 864e5 ? ts : Date.now() + 36e5).toISOString(), alarmAck: "" });
 }
 async function ntfyPrimiNaredbe(c) {
   let since = localStorage.getItem(NTFY_CMD);
@@ -3181,6 +3208,7 @@ renderAll();
 selectDay(state.sel);
 if (STANDALONE) bootStandalone();
 initNtfy();
+nativeSoon();
 init();
 initDesktop();
 </script>
