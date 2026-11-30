@@ -5,12 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ŠPD Nedim</title>
 <link rel="icon" id="favicon" href="data:,">
-<meta name="theme-color" content="#1f5e43">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ŠPD Nedim">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -718,8 +712,11 @@ const KATEGORIJE = ["Proizvodnja", "Priprema", "Certificiranje", "Pregled odjela
 const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION i dodaj stavku na vrh liste.
-const APP_VERSION = "3.8";
+const APP_VERSION = "3.9";
 const CHANGELOG = [
+  { v: "3.9", datum: "30.11.2026", stavke: [
+    "Android aplikacija (APK): isti program u svojoj aplikaciji, radi bez interneta. Rezervne kopije, CSV i slike se spremaju u mapu Preuzimanja, a slika prevoza se šalje direktno u WhatsApp ili Viber.",
+  ] },
   { v: "3.8", datum: "30.11.2026", stavke: [
     "Plan rada: pregled sedmice (pon–pet) s planom, rokovima, odsutnima i prevozom; može se kopirati, poslati na WhatsApp ili Viber i štampati.",
     "Rokovi: predlošci (spremi popunjen obrazac i koristi ga ponovo) i koraci s kvačicama; kod ponavljanja koraci se vraćaju na nezavršene.",
@@ -2044,7 +2041,20 @@ $("#repPrint").onclick = async () => {
 };
 
 // Spremanje fajla: u Claudeu preko "downloads", a samostalno običnim preuzimanjem.
+// Android aplikacija (WebView) nema obično preuzimanje: fajl se šalje u komadima u mapu Preuzimanja.
+async function saveAndroid(filename, data) {
+  const blob = data instanceof Blob ? data : new Blob([data]);
+  const b64 = part => new Promise((res, rej) => { const r = new FileReader(); r.onerror = () => rej(r.error); r.onload = () => res(String(r.result).split(",")[1] || ""); r.readAsDataURL(part); });
+  const A = window.AndroidApp, CH = 3 * 512 * 1024;
+  const err = A.begin(filename, blob.type || "application/octet-stream");
+  if (err) throw new Error(err);
+  try {
+    for (let o = 0; o < blob.size; o += CH) A.chunk(await b64(blob.slice(o, o + CH)));
+    A.end();
+  } catch (e) { A.abort(); throw e; }
+}
 async function saveFile(filename, data) {
+  if (window.AndroidApp) return saveAndroid(filename, data);
   const dl = typeof claude !== "undefined" ? await claude.use("downloads") : null;
   if (dl) return dl.save({ filename, data });
   const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
@@ -2442,6 +2452,7 @@ $("#kKopSlika").onclick = async () => {
 $("#kPosalji").onclick = async () => {
   try {
     const blob = await kombiSlika($("#kDatum").value);
+    if (window.AndroidApp) { await saveAndroid(kombiFajl(), blob); window.AndroidApp.shareLast("Raspored prevoza"); return kombiPoruka("Izaberi aplikaciju za slanje."); }
     const file = new File([blob], kombiFajl(), { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: "Raspored prevoza" });
