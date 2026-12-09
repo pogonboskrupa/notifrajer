@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -59,3 +60,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add spd-nedim.apk version.json
           git diff --cached --quiet || { git commit -m "APK: automatska gradnja [skip ci]"; git push; }
+
+      # Commit koji pravi GITHUB_TOKEN ne pokreće GitHub Pages, pa se objava traži ručno (inače version.json i APK ostaju 404/stari).
+      - name: Objavi na GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
