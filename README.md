@@ -14,6 +14,15 @@ Jedan HTML fajl (`index.html`), bez servera i bez pretplate. Podaci su u pregled
 ## Obavijesti na telefon
 Rade nativno u Android aplikaciji (APK). Svaki novi rok je po defaultu prikvačen: stalno je vidljiv u traci obavijesti dok se ne završi, a skidanjem kvačice „Prikaži u obavijestima“ ostaje samo u aplikaciji. Alarmi stižu i kad je aplikacija zatvorena i vraćaju se nakon restarta telefona. Dugmad na obavijesti: Završeno, Potvrdi, Odgodi 1h. U običnom pregledniku trajnih obavijesti nema.
 
+## Sinhronizacija šihtarice s Google Sheets (dvosmjerno)
+Aplikacija i tabela „Šihtarica 2026“ razmjenjuju dane (vrsta, napomena, zadatak, urađeno) preko Google Apps Script web aplikacije vezane za tabelu.
+1. Otvori tabelu → **Extensions → Apps Script**, zalijepi sadržaj `google-apps-script/Sihtarica.gs` i promijeni `TOKEN` u dugačak tajni niz.
+2. **Deploy → New deployment → Web app**: *Execute as* **Me**, *Who has access* **Anyone**. Dozvoli pristup tabeli i kopiraj adresu koja završava na `/exec`.
+3. U aplikaciji na dnu: „Sinhronizacija šihtarice“ → upiši adresu i TOKEN → Uključeno → „Uskladi sada“.
+4. Nakon izmjene skripte radi **Deploy → Manage deployments → Edit → New version**, da adresa ostane ista.
+
+Kako se spaja: poredi se po danu s onim što je bilo pri zadnjem usklađivanju. Mijenjana strana pobjeđuje; ako su oba mjesta mijenjala isti dan, uzima se tabela. Sinhronizacija se pokreće nakon izmjene, pri povratku u aplikaciju i svakih 5 minuta. Obuhvaćena je godina iz tabele. Radi u APK-u i u pregledniku, ne u artifactu.
+
 ## Arhiva
 Stara PIN aplikacija je u `pin-podsjetnik-arhiva/` i radi samostalno.
 
