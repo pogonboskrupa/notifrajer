@@ -661,6 +661,11 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
       <button type="button" class="sm" id="shrinkBtn" title="Smanjuje slike veće od oko 260 KB">Smanji sačuvane slike</button>
       <label class="fileBtn sm" style="padding:5px 12px;font-size:.85rem">Vrati iz kopije<input id="restoreFile" type="file" accept="application/json,.json"></label>
     </div>
+    <div class="actions hidden" id="updBox" style="justify-content:center;align-items:center">
+      <button type="button" class="sm" id="updCheck">Provjeri ažuriranje</button>
+      <button type="button" class="sm primary hidden" id="updInstall">Ažuriraj</button>
+      <span class="small muted" id="updMsg"></span>
+    </div>
     <span>Radi i bez interneta dok je aplikacija otvorena; izmjene se šalju čim se veza vrati.</span>
     <button type="button" class="ghost sm" id="verBtn">Verzija</button>
   </footer>
@@ -704,8 +709,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.1";
+const APP_VERSION = "1.2";
 const CHANGELOG = [
+  { v: "1.2", datum: "09.12.2026", stavke: [
+    "Android aplikacija: ažuriranje iz aplikacije. Na dnu stranice „Provjeri ažuriranje“ (provjerava se i samo, najviše jednom u 12 sati); „Ažuriraj“ preuzme novu verziju i pokrene instalaciju. Prvi put treba dozvoliti instalaciju iz ove aplikacije.",
+  ] },
   { v: "1.1", datum: "09.12.2026", stavke: [
     "Uklonjen ntfy: obavijesti na telefonu sada rade nativno u Android aplikaciji (trajne obavijesti za rokove, alarmi, dugmad Završeno / Potvrdi / Odgodi 1h). Dio „Obavijesti na telefon (ntfy)“ na dnu stranice više ne postoji.",
   ] },
@@ -3086,6 +3094,41 @@ function primijeniNaredbu(cmd, id, ts) {
   else if (cmd === "ack") alarmOznaci(t, { alarmAck: t.alarmAt });
   else if (cmd === "snooze") alarmOznaci(t, { alarmOpt: "custom", alarmAt: new Date(ts > Date.now() - 864e5 ? ts : Date.now() + 36e5).toISOString(), alarmAck: "" });
 }
+// ---------- Ažuriranje iz aplikacije (samo Android APK) ----------
+const UPDATE_BASE = "https://pogonboskrupa.github.io/notifrajer/", UPD_KEY = "mojiRokovi.updCheck.v1";
+const NATIVE_UPD = typeof AndroidUpdate !== "undefined";
+let updUrl = "";
+async function provjeriAzuriranje(rucno) {
+  const msg = $("#updMsg"), inst = $("#updInstall");
+  if (rucno) msg.textContent = "Provjeravam…";
+  try {
+    const r = await fetch(`${UPDATE_BASE}version.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`server je vratio ${r.status}`);
+    const v = await r.json();
+    if (!Number.isInteger(v.versionCode) || typeof v.apk !== "string") throw new Error("neispravan version.json");
+    if (v.versionCode > AndroidUpdate.versionCode()) {
+      updUrl = new URL(v.apk, UPDATE_BASE).href;
+      msg.textContent = `Dostupna je verzija ${v.versionName}.`;
+      inst.classList.remove("hidden");
+    } else if (rucno) {
+      msg.textContent = `Imaš najnoviju verziju (${APP_VERSION}).`;
+    } else msg.textContent = "";
+  } catch (e) {
+    if (rucno) msg.textContent = "Provjera nije uspjela: " + errMsg(e);
+  }
+}
+function initAzuriranje() {
+  if (!NATIVE_UPD) return;
+  $("#updBox").classList.remove("hidden");
+  $("#updCheck").onclick = () => provjeriAzuriranje(true);
+  $("#updInstall").onclick = () => { if (updUrl) AndroidUpdate.install(updUrl); };
+  let zadnja = 0;
+  try { zadnja = Number(localStorage.getItem(UPD_KEY)) || 0; } catch (e) { /* bez lokalne memorije */ }
+  if (Date.now() - zadnja > 12 * 36e5) {
+    try { localStorage.setItem(UPD_KEY, String(Date.now())); } catch (e) { /* ignoriši */ }
+    setTimeout(() => provjeriAzuriranje(false), 3000);
+  }
+}
 if (!STANDALONE) loadLocal();
 renderVersion();
 versionNotice();
@@ -3095,6 +3138,7 @@ renderAll();
 selectDay(state.sel);
 if (STANDALONE) bootStandalone();
 nativeSoon();
+initAzuriranje();
 init();
 initDesktop();
 </script>
