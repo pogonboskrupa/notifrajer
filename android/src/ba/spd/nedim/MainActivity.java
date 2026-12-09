@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(true);
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
         web.addJavascriptInterface(new NotifBridge(), "AndroidNotif");
+        web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -169,6 +170,15 @@ public class MainActivity extends Activity {
         if (p.endsWith(".png")) return "image/png";
         if (p.endsWith(".svg")) return "image/svg+xml";
         return "application/octet-stream";
+    }
+
+    /** Ažuriranje iz aplikacije (vidi Updater). */
+    private class UpdateBridge {
+        @JavascriptInterface
+        public int versionCode() { return Updater.versionCode(MainActivity.this); }
+
+        @JavascriptInterface
+        public void install(String url) { Updater.install(MainActivity.this, url); }
     }
 
     /** Nativne obavijesti (vidi Notifs). */

@@ -21,6 +21,7 @@ Stara PIN aplikacija je u `pin-podsjetnik-arhiva/` i radi samostalno.
 - Preuzmi `spd-nedim.apk` (https://pogonboskrupa.github.io/notifrajer/spd-nedim.apk), otvori ga na telefonu i dozvoli instalaciju iz tog izvora. Treba Android 10 ili noviji.
 - Aplikacija ima ugrađen isti program i radi bez interneta. Podaci su u aplikaciji, odvojeni od pregledača, pa ih prebaci preko „Preuzmi rezervnu kopiju” / „Vrati iz kopije”.
 - Kopije, CSV i slike se spremaju u mapu Preuzimanja.
+- Ažuriranje iz aplikacije (od verzije 1.2): na dnu „Provjeri ažuriranje“ čita `version.json` s GitHub Pages (pravi ga `build.sh`) i, ako je dostupna novija verzija, „Ažuriraj“ preuzme APK i pokrene instalaciju. Prvi put treba dozvoliti „instalaciju nepoznatih aplikacija“ za ovu aplikaciju. Android prihvata samo APK potpisan istim ključem.
 - Gradnja: `android/build.sh` (potrebni `aapt`, `dalvik-exchange`, `zipalign`, `apksigner`, JDK i `android.jar`). Ključ za potpis (`*.jks`) nije u repou; nova verzija mora biti potpisana istim ključem da se instalira preko stare.
 
 ## Automatska gradnja APK (GitHub Actions)
