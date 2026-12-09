@@ -39,7 +39,11 @@ jobs:
           KEYSTORE: ${{ runner.temp }}/spd.jks
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD || 'spdnedim' }}
         run: |
-          export ANDROID_JAR="$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)"
+          # Stari aapt iz apt-a ne čita resurse novih platformi (npr. android-37); treba android.jar <= 34.
+          for v in 34 33 35; do
+            [ -f "$ANDROID_HOME/platforms/android-$v/android.jar" ] && { export ANDROID_JAR="$ANDROID_HOME/platforms/android-$v/android.jar"; break; }
+          done
+          [ -n "${ANDROID_JAR:-}" ] || { echo "::error::Nema android.jar za platformu 33-35"; ls "$ANDROID_HOME/platforms"; exit 1; }
           echo "android.jar: $ANDROID_JAR"
           bash android/build.sh
 
