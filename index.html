@@ -656,15 +656,6 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
   </section>
 
   <footer>
-    <details class="panel hidden" id="ntfyBox" style="width:100%;max-width:520px;text-align:left">
-      <summary>Obavijesti na telefon (ntfy)</summary>
-      <p class="small muted">Instaliraj aplikaciju ntfy na telefon i pretplati se na istu temu. Prikvačeni rokovi ostaju u traci obavijesti dok ih ne završiš ili isključiš ovdje, a alarmi stižu i kad je ova stranica zatvorena (do 3 dana unaprijed).</p>
-      <label>Server<input id="ntfyServer" placeholder="https://ntfy.sh" autocomplete="off"></label>
-      <label>Tema (izmisli dugo ime koje se teško pogodi)<input id="ntfyTopic" placeholder="npr. spd-nedim-x7k2q9m4" autocomplete="off"></label>
-      <label class="check"><input type="checkbox" id="ntfyOn"> Uključeno</label>
-      <div class="actions"><button type="button" class="sm" id="ntfyTest">Pošalji probnu obavijest</button></div>
-      <p id="ntfyMsg" class="small muted"></p>
-    </details>
     <div class="actions" style="justify-content:center">
       <button type="button" class="sm" id="backupBtn">Preuzmi rezervnu kopiju</button>
       <button type="button" class="sm" id="shrinkBtn" title="Smanjuje slike veće od oko 260 KB">Smanji sačuvane slike</button>
@@ -713,8 +704,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.0";
+const APP_VERSION = "1.1";
 const CHANGELOG = [
+  { v: "1.1", datum: "09.12.2026", stavke: [
+    "Uklonjen ntfy: obavijesti na telefonu sada rade nativno u Android aplikaciji (trajne obavijesti za rokove, alarmi, dugmad Završeno / Potvrdi / Odgodi 1h). Dio „Obavijesti na telefon (ntfy)“ na dnu stranice više ne postoji.",
+  ] },
   { v: "1.0", datum: "30.11.2026", stavke: [
     "Android aplikacija: prikvačeni rokovi ostaju u traci obavijesti (nativno, bez ntfy), alarmi rade i kad je aplikacija zatvorena i vraćaju se nakon restarta telefona. Dugmad na obavijesti: Završeno, Potvrdi, Odgodi 1h.",
     "Novi rok se automatski prikazuje kao trajna obavijest na vrhu telefona dok ga ne završiš (kvačica „Prikaži u obavijestima“ je sada uključena po defaultu).",
@@ -980,7 +974,7 @@ function applyOp(op) {
 function put(path, data) {
   const op = { path, data, tries: 0 };
   applyOp(op);
-  if (STANDALONE) { saveLocal(); renderAll(); ntfySoon(); nativeSoon(); return; }
+  if (STANDALONE) { saveLocal(); renderAll(); nativeSoon(); return; }
   state.queue = state.queue.filter(o => o.path !== path);
   state.queue.push(op);
   saveLocal();
@@ -3069,7 +3063,7 @@ function nativeSync() {
     // Naredbe s dugmadi (Završeno/Potvrdi/Odgodi) primijeni prije slanja stanja, da se ne vrati ono što je već završeno.
     for (const line of AndroidNotif.takeCommands().split("\n")) {
       const [cmd, id, ts] = line.split("|");
-      if (cmd && id) ntfyPrimjeniNaredbu(cmd, id, Number(ts));
+      if (cmd && id) primijeniNaredbu(cmd, id, Number(ts));
     }
     const items = list("rokovi").filter(t => !t.done).map(t => ({
       id: t.id, title: t.title, text: [t.due ? `Rok ${fmtTime(t.due)}` : "Bez roka", t.napomena].filter(Boolean).join(" · "),
@@ -3084,122 +3078,13 @@ if (NATIVE) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) nativeSoon(); });
   setInterval(nativeSync, 60000);
 }
-// ---------- ntfy: obavijesti u traci telefona (samo samostalna verzija; artifact ne smije zvati vanjske servere) ----------
-const NTFY_KEY = "mojiRokovi.ntfy.v1", NTFY_STATE = "mojiRokovi.ntfyState.v1";
-const ntfyCfg = () => {
-  let c = {};
-  try { c = JSON.parse(localStorage.getItem(NTFY_KEY) || "{}"); } catch (e) { c = {}; }
-  return { server: "https://ntfy.sh", topic: "", on: false, ...c };
-};
-const ntfyUrl = (c, seq) => `${c.server.replace(/\/+$/, "")}/${encodeURIComponent(c.topic)}${seq ? "/" + encodeURIComponent(seq) : ""}`;
-async function ntfyHttp(method, url, body, headers) {
-  const r = await fetch(url, { method, body, headers });
-  if (!r.ok && !(method === "DELETE" && r.status === 404)) throw new Error(`ntfy je vratio ${r.status}`);
-  return r;
-}
-// Title/Click/Actions idu kao query parametri: HTTP headeri ne smiju sadržavati š/đ/č/ć/ž i emoji.
-const ntfyQuery = o => { const q = new URLSearchParams(); for (const [k, v] of Object.entries(o)) if (v) q.set(k, v); return q.size ? "?" + q : ""; };
-// Adresa aplikacije za Click; samo kad je stranica hostana preko https (ne file://).
-const ntfyClick = () => (location.protocol === "https:" ? location.origin + location.pathname : "");
-// Dugmad na obavijesti šalju naredbu na pomoćnu temu "<tema>-cmd"; aplikacija je pročita pri sljedećem usklađivanju.
-const ntfyCmdUrl = c => ntfyUrl({ ...c, topic: c.topic + "-cmd" });
-const ntfyAkcija = (c, label, cmd, id) => `http, ${label}, ${ntfyCmdUrl(c)}, method=POST, body=${cmd}:${id}, clear=true`;
-const NTFY_CMD = "mojiRokovi.ntfyCmd.v1";
-function ntfyPrimjeniNaredbu(cmd, id, ts) {
+// Naredba s dugmeta na obavijesti (Završeno / Potvrdi / Odgodi) primijenjena na rok.
+function primijeniNaredbu(cmd, id, ts) {
   const t = list("rokovi").find(x => x.id === id);
   if (!t) return;
   if (cmd === "done" && !t.done) toggleRok(t);
   else if (cmd === "ack") alarmOznaci(t, { alarmAck: t.alarmAt });
   else if (cmd === "snooze") alarmOznaci(t, { alarmOpt: "custom", alarmAt: new Date(ts > Date.now() - 864e5 ? ts : Date.now() + 36e5).toISOString(), alarmAck: "" });
-}
-async function ntfyPrimiNaredbe(c) {
-  let since = localStorage.getItem(NTFY_CMD);
-  if (!since) { localStorage.setItem(NTFY_CMD, String(Math.floor(Date.now() / 1000))); return; }
-  const r = await ntfyHttp("GET", `${ntfyCmdUrl(c)}/json?poll=1&since=${encodeURIComponent(since)}`);
-  for (const line of (await r.text()).split("\n")) {
-    if (!line.trim()) continue;
-    let m; try { m = JSON.parse(line); } catch (e) { continue; }
-    if (m.event !== "message") continue;
-    const [cmd, ...rest] = String(m.message || "").split(":");
-    ntfyPrimjeniNaredbu(cmd, rest.join(":"));
-    since = m.id;
-    try { localStorage.setItem(NTFY_CMD, since); } catch (e) { /* ignoriši */ }
-  }
-}
-// Šta treba biti na telefonu: prikvačeni rokovi (do završetka) i nadolazeći alarmi (zakazana isporuka, ntfy dozvoljava do 3 dana).
-function ntfyZeljeno(c) {
-  const out = {}, sad = Date.now();
-  for (const t of list("rokovi")) {
-    if (t.done) continue;
-    const tekst = [t.due ? `Rok ${fmtTime(t.due)}` : "Bez roka", t.napomena].filter(Boolean).join(" · ");
-    const click = ntfyClick();
-    if (t.prikvaceno) {
-      const q = { title: `📌 ${t.title}`, click, actions: ntfyAkcija(c, "Završeno", "done", t.id) };
-      out[`rok-${t.id}`] = { tekst, q, headers: { Tags: "pushpin", Priority: "3" }, hash: `${q.title}\n${tekst}` };
-    }
-    if (t.alarmAt && t.alarmAck !== t.alarmAt) {
-      const kad = Date.parse(t.alarmAt);
-      const q = { title: `🔔 ${t.title}`, click, actions: [ntfyAkcija(c, "Odgodi 1h", "snooze", t.id), ntfyAkcija(c, "Potvrdi", "ack", t.id)].join("; ") };
-      const hash = `${q.title}\n${tekst}|${t.alarmAt}`;
-      if (kad > sad + 15000 && kad < sad + 3 * 864e5) out[`alarm-${t.id}`] = { tekst, q, headers: { "X-Delay": String(Math.floor(kad / 1000)), Tags: "alarm_clock", Priority: "4" }, hash };
-      else if (kad <= sad + 15000) out[`alarm-${t.id}`] = { prosao: true, hash };
-    }
-  }
-  return out;
-}
-let ntfyBusy = false, ntfyTimer = 0;
-async function ntfySync() {
-  const c = ntfyCfg();
-  if (!c.on || !c.topic || ntfyBusy) return;
-  ntfyBusy = true;
-  let st = {};
-  try { st = JSON.parse(localStorage.getItem(NTFY_STATE) || "{}"); } catch (e) { st = {}; }
-  const msg = $("#ntfyMsg");
-  try {
-    await ntfyPrimiNaredbe(c);
-    const zel = ntfyZeljeno(c);
-    for (const [seq, d] of Object.entries(zel)) {
-      if (st[seq] === d.hash) continue;
-      if (d.prosao) { if (st[seq]) st[seq] = d.hash; continue; } // alarm je već isporučen; ne šalji ponovo
-      await ntfyHttp("POST", ntfyUrl(c, seq) + ntfyQuery(d.q), d.tekst, d.headers);
-      st[seq] = d.hash;
-    }
-    // Završeno, isključeno, obrisano ili potvrđeno u aplikaciji: ukloni obavijest s telefona.
-    for (const seq of Object.keys(st)) {
-      if (zel[seq]) continue;
-      await ntfyHttp("DELETE", ntfyUrl(c, seq));
-      delete st[seq];
-    }
-    if (msg) msg.textContent = `Usklađeno ${new Date().toLocaleTimeString("bs")}.`;
-  } catch (e) {
-    if (msg) msg.textContent = "ntfy nije dostupan: " + errMsg(e);
-  } finally {
-    try { localStorage.setItem(NTFY_STATE, JSON.stringify(st)); } catch (e) { /* ignoriši */ }
-    ntfyBusy = false;
-  }
-}
-const ntfySoon = () => { clearTimeout(ntfyTimer); ntfyTimer = setTimeout(ntfySync, 1500); };
-function initNtfy() {
-  if (!STANDALONE) return;
-  $("#ntfyBox").classList.remove("hidden");
-  const c = ntfyCfg();
-  $("#ntfyServer").value = c.server; $("#ntfyTopic").value = c.topic; $("#ntfyOn").checked = c.on;
-  const spremi = () => {
-    const n = { server: $("#ntfyServer").value.trim() || "https://ntfy.sh", topic: $("#ntfyTopic").value.trim(), on: $("#ntfyOn").checked };
-    if (!/^https:\/\//.test(n.server)) { $("#ntfyMsg").textContent = "Server mora počinjati s https://"; return; }
-    try { localStorage.setItem(NTFY_KEY, JSON.stringify(n)); } catch (e) { /* ignoriši */ }
-    ntfySoon();
-  };
-  for (const id of ["#ntfyServer", "#ntfyTopic", "#ntfyOn"]) $(id).addEventListener("change", spremi);
-  $("#ntfyTest").onclick = async () => {
-    spremi();
-    const cfg = ntfyCfg();
-    if (!cfg.topic) return ($("#ntfyMsg").textContent = "Upiši temu.");
-    try { await ntfyHttp("POST", ntfyUrl(cfg), "Probna obavijest iz ŠPD Nedim", { Tags: "white_check_mark" }); $("#ntfyMsg").textContent = "Poslano. Provjeri telefon."; }
-    catch (e) { $("#ntfyMsg").textContent = "Nije poslano: " + errMsg(e); }
-  };
-  setInterval(ntfySync, 60000);
-  ntfySoon();
 }
 if (!STANDALONE) loadLocal();
 renderVersion();
@@ -3209,7 +3094,6 @@ showTab(location.hash.slice(1));
 renderAll();
 selectDay(state.sel);
 if (STANDALONE) bootStandalone();
-initNtfy();
 nativeSoon();
 init();
 initDesktop();
