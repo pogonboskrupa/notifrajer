@@ -11,11 +11,8 @@ Jedan HTML fajl (`index.html`), bez servera i bez pretplate. Podaci su u pregled
 - Repo je javan, zato u njemu **nema ličnih podataka**. Na novom uređaju: u starom prikazu klikni „Preuzmi rezervnu kopiju”, a ovdje „Vrati iz kopije”.
 - Podaci se ne sinhronizuju između uređaja; koristi rezervnu kopiju.
 
-## Obavijesti na telefon (ntfy)
-1. Instaliraj aplikaciju **ntfy** i pretplati se na temu s dugim, teško pogodivim imenom.
-2. Na dnu aplikacije: „Obavijesti na telefon (ntfy)” → upiši istu temu → Uključeno → „Pošalji probnu obavijest”.
-3. Prikvačeni rokovi ostaju u traci obavijesti dok se ne završe; alarmi se zakazuju do 3 dana unaprijed. Sinhronizacija radi dok je aplikacija otvorena.
-4. Obavijesti imaju naslov, a ako je aplikacija hostana preko https, dodir otvara aplikaciju. Dugmad „Završeno”, „Odgodi 1h” i „Potvrdi” šalju naredbu na pomoćnu temu `<tema>-cmd`, koju aplikacija pročita pri sljedećem usklađivanju (kad je otvorena); pretplata na tu temu nije potrebna.
+## Obavijesti na telefon
+Rade nativno u Android aplikaciji (APK). Svaki novi rok je po defaultu prikvačen: stalno je vidljiv u traci obavijesti dok se ne završi, a skidanjem kvačice „Prikaži u obavijestima“ ostaje samo u aplikaciji. Alarmi stižu i kad je aplikacija zatvorena i vraćaju se nakon restarta telefona. Dugmad na obavijesti: Završeno, Potvrdi, Odgodi 1h. U običnom pregledniku trajnih obavijesti nema.
 
 ## Arhiva
 Stara PIN aplikacija je u `pin-podsjetnik-arhiva/` i radi samostalno.
