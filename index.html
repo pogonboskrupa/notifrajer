@@ -823,8 +823,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.5";
+const APP_VERSION = "1.5.1";
 const CHANGELOG = [
+  { v: "1.5.1", datum: "10.12.2026", stavke: [
+    "Ispravljeno ažuriranje iz aplikacije: preuzeti APK je pogrešno odbijan kao „premalen“. Za ovu verziju APK treba jednom instalirati ručno; poslije toga ažuriranje radi iz aplikacije.",
+  ] },
   { v: "1.5", datum: "10.12.2026", stavke: [
     "Novi izgled: tamna tema je zadana, a raspored je kompaktniji (manji razmaci, gušće kartice i pločice, uža donja traka) da stane više podataka na ekran. Temu možeš promijeniti u Postavkama.",
   ] },
