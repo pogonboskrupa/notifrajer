@@ -656,6 +656,15 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
   </section>
 
   <footer>
+    <details class="panel hidden" id="sheetBox" style="width:100%;max-width:520px;text-align:left">
+      <summary>Sinhronizacija šihtarice (Google Sheets)</summary>
+      <p class="small muted">Dvosmjerno: izmjene u aplikaciji i u tabeli se međusobno prenose (po danu; ako su oba mjesta mijenjala isti dan, uzima se tabela). Postavljanje je opisano u README-u (Apps Script).</p>
+      <label>Adresa web aplikacije (Apps Script, završava na /exec)<input id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label>Tajni ključ (TOKEN iz skripte)<input id="sheetToken" type="password" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="sheetOn"> Uključeno</label>
+      <div class="actions"><button type="button" class="sm" id="sheetNow">Uskladi sada</button></div>
+      <p id="sheetMsg" class="small muted"></p>
+    </details>
     <div class="actions" style="justify-content:center">
       <button type="button" class="sm" id="backupBtn">Preuzmi rezervnu kopiju</button>
       <button type="button" class="sm" id="shrinkBtn" title="Smanjuje slike veće od oko 260 KB">Smanji sačuvane slike</button>
@@ -709,8 +718,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.2";
+const APP_VERSION = "1.3";
 const CHANGELOG = [
+  { v: "1.3", datum: "09.12.2026", stavke: [
+    "Šihtarica: dvosmjerna sinhronizacija s Google Sheets tabelom (Šihtarica 2026). Izmjene u aplikaciji idu u tabelu i obrnuto, po danu; ako su oba mjesta mijenjala isti dan, uzima se tabela. Postavljanje: README (Apps Script), a u aplikaciji na dnu „Sinhronizacija šihtarice“.",
+  ] },
   { v: "1.2", datum: "09.12.2026", stavke: [
     "Android aplikacija: ažuriranje iz aplikacije. Na dnu stranice „Provjeri ažuriranje“ (provjerava se i samo, najviše jednom u 12 sati); „Ažuriraj“ preuzme novu verziju i pokrene instalaciju. Prvi put treba dozvoliti instalaciju iz ove aplikacije.",
   ] },
@@ -982,7 +994,7 @@ function applyOp(op) {
 function put(path, data) {
   const op = { path, data, tries: 0 };
   applyOp(op);
-  if (STANDALONE) { saveLocal(); renderAll(); nativeSoon(); return; }
+  if (STANDALONE) { saveLocal(); renderAll(); nativeSoon(); if (path.startsWith("dani/")) sheetSoon(); return; }
   state.queue = state.queue.filter(o => o.path !== path);
   state.queue.push(op);
   saveLocal();
@@ -3057,6 +3069,7 @@ async function bootStandalone() {
       if (seed) { c = JSON.parse(seed.textContent); await IDB.set("col", c); }
     }
     if (c) for (const k of COLS) if (c[k]) state.col[k] = c[k];
+    podaciUcitani = true;
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { note("Podaci se ne mogu učitati s uređaja: " + errMsg(e)); }
   renderAll();
@@ -3093,6 +3106,93 @@ function primijeniNaredbu(cmd, id, ts) {
   if (cmd === "done" && !t.done) toggleRok(t);
   else if (cmd === "ack") alarmOznaci(t, { alarmAck: t.alarmAt });
   else if (cmd === "snooze") alarmOznaci(t, { alarmOpt: "custom", alarmAt: new Date(ts > Date.now() - 864e5 ? ts : Date.now() + 36e5).toISOString(), alarmAck: "" });
+}
+// ---------- Sinhronizacija šihtarice s Google Sheets (dvosmjerno, samo samostalna verzija) ----------
+const SHEET_KEY = "mojiRokovi.sheet.v1", SHEET_BASE = "mojiRokovi.sheetBase.v1";
+const sheetCfg = () => {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem(SHEET_KEY) || "{}"); } catch (e) { c = {}; }
+  return { url: "", token: "", on: false, ...c };
+};
+const sheetNorm = e => (e ? { vrsta: e.vrsta || "", napomena: String(e.napomena || "").trim(), zadatak: String(e.zadatak || "").trim(), uradjeno: !!e.uradjeno } : null);
+const sheetPrazan = e => !e || (!e.vrsta && !e.napomena && !e.zadatak && !e.uradjeno);
+const sheetKey = e => (sheetPrazan(e) ? "" : [e.vrsta, e.napomena, e.zadatak, e.uradjeno ? 1 : 0].join("|"));
+// Trosmjerno spajanje po danu: lokalno (L), tabela (R) i stanje pri zadnjem usklađivanju (base). Promijenjena strana pobjeđuje; ako su obje mijenjane, pobjeđuje tabela.
+function sheetMerge(local, remote, base, godina) {
+  const out = { lokalno: {}, tabela: {}, base: { ...base }, sukoba: 0 };
+  const dani = new Set([...Object.keys(local), ...Object.keys(remote), ...Object.keys(base)]);
+  for (const d of dani) {
+    if (!d.startsWith(godina + "-")) continue;
+    const L = sheetNorm(local[d]), R = sheetNorm(remote[d]);
+    const kl = sheetKey(L), kr = sheetKey(R), kb = d in base ? base[d] : null;
+    if (kl === kr) { if (kl !== "" || kb !== null) out.base[d] = kl; continue; }
+    let smjer;
+    if (kb !== null && kl === kb) smjer = "lokalno";
+    else if (kb !== null && kr === kb) smjer = "tabela";
+    else if (kl === "") smjer = "lokalno";
+    else if (kr === "") smjer = "tabela";
+    else { smjer = "lokalno"; out.sukoba++; }
+    if (smjer === "lokalno") { out.lokalno[d] = sheetPrazan(R) ? null : R; out.base[d] = kr; }
+    else out.tabela[d] = sheetPrazan(L) ? null : L;
+  }
+  return out;
+}
+async function sheetCall(c, body) {
+  const r = await fetch(c.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ token: c.token, ...body }) });
+  if (!r.ok) throw new Error(`Google je vratio ${r.status}`);
+  let j; try { j = await r.json(); } catch (e) { throw new Error("odgovor nije ispravan (provjeri adresu i dozvole deploy-a)"); }
+  if (!j.ok) throw new Error(j.greska || "greška u skripti");
+  return j;
+}
+let sheetBusy = false, sheetTimer = 0, sheetApplying = false, podaciUcitani = false;
+async function sheetSync(rucno) {
+  const c = sheetCfg(), msg = $("#sheetMsg");
+  if (!c.on || !c.url || !c.token || sheetBusy || !podaciUcitani) return;
+  sheetBusy = true;
+  try {
+    const g = await sheetCall(c, { action: "get" });
+    const godina = String(g.godina || "");
+    if (!godina) throw new Error("u tabeli nema datuma");
+    let st = {};
+    try { st = JSON.parse(localStorage.getItem(SHEET_BASE) || "{}"); } catch (e) { st = {}; }
+    const base = st.godina === godina && st.base ? st.base : {};
+    const local = state.col.dani;
+    const imaLokalno = Object.keys(local).some(d => d.startsWith(godina + "-") && !sheetPrazan(local[d]));
+    if (!Object.keys(g.dani).length && imaLokalno && Object.keys(base).length) throw new Error("tabela je vratila prazne podatke; ništa nije mijenjano");
+    const m = sheetMerge(local, g.dani, base, godina);
+    sheetApplying = true;
+    try { for (const [d, v] of Object.entries(m.lokalno)) put(`dani/${d}`, v); } finally { sheetApplying = false; }
+    const poslati = Object.keys(m.tabela);
+    if (poslati.length) {
+      await sheetCall(c, { action: "set", dani: m.tabela });
+      for (const d of poslati) m.base[d] = sheetKey(sheetNorm(m.tabela[d]));
+    }
+    try { localStorage.setItem(SHEET_BASE, JSON.stringify({ godina, base: m.base })); } catch (e) { /* ignoriši */ }
+    const dolje = Object.keys(m.lokalno).length;
+    if (msg) msg.textContent = `Usklađeno ${new Date().toLocaleTimeString("bs")}: iz tabele ${dolje}, u tabelu ${poslati.length}` + (m.sukoba ? `, sukoba ${m.sukoba} (uzeta tabela)` : "") + ".";
+  } catch (e) {
+    if (msg) msg.textContent = "Sinhronizacija nije uspjela: " + errMsg(e);
+  } finally {
+    sheetBusy = false;
+  }
+}
+const sheetSoon = () => { if (sheetApplying) return; clearTimeout(sheetTimer); sheetTimer = setTimeout(sheetSync, 3000); };
+function initSheet() {
+  if (!STANDALONE) return;
+  $("#sheetBox").classList.remove("hidden");
+  const c = sheetCfg();
+  $("#sheetUrl").value = c.url; $("#sheetToken").value = c.token; $("#sheetOn").checked = c.on;
+  const spremi = () => {
+    const n = { url: $("#sheetUrl").value.trim(), token: $("#sheetToken").value.trim(), on: $("#sheetOn").checked };
+    if (n.url && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(n.url)) { $("#sheetMsg").textContent = "Adresa mora biti https://script.google.com/macros/s/…/exec"; return false; }
+    try { localStorage.setItem(SHEET_KEY, JSON.stringify(n)); } catch (e) { /* ignoriši */ }
+    return true;
+  };
+  for (const id of ["#sheetUrl", "#sheetToken", "#sheetOn"]) $(id).addEventListener("change", () => { if (spremi()) sheetSoon(); });
+  $("#sheetNow").onclick = () => { if (!spremi()) return; $("#sheetMsg").textContent = "Usklađujem…"; sheetSync(true); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) sheetSoon(); });
+  setInterval(sheetSync, 5 * 60000);
+  sheetSoon();
 }
 // ---------- Ažuriranje iz aplikacije (samo Android APK) ----------
 const UPDATE_BASE = "https://pogonboskrupa.github.io/notifrajer/", UPD_KEY = "mojiRokovi.updCheck.v1";
@@ -3139,6 +3239,7 @@ selectDay(state.sel);
 if (STANDALONE) bootStandalone();
 nativeSoon();
 initAzuriranje();
+initSheet();
 init();
 initDesktop();
 </script>
