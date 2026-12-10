@@ -11,6 +11,9 @@ Jedan HTML fajl (`index.html`), bez servera i bez pretplate. Podaci su u pregled
 - Repo je javan, zato u njemu **nema ličnih podataka**. Na novom uređaju: u starom prikazu klikni „Preuzmi rezervnu kopiju”, a ovdje „Vrati iz kopije”.
 - Podaci se ne sinhronizuju između uređaja; koristi rezervnu kopiju.
 
+## Postavke
+Tab **Postavke** drži sve podešavanje na jednom mjestu: tema (svijetla / tamna / prema uređaju), obavijesti, godišnji odmor (dani po ugovoru i preneseno), sinhronizacija s Google Sheets, rezervna kopija i vraćanje, zauzeće prostora, ažuriranje i verzija.
+
 ## Obavijesti na telefon
 Rade nativno u Android aplikaciji (APK). Svaki novi rok je po defaultu prikvačen: stalno je vidljiv u traci obavijesti dok se ne završi, a skidanjem kvačice „Prikaži u obavijestima“ ostaje samo u aplikaciji. Alarmi stižu i kad je aplikacija zatvorena i vraćaju se nakon restarta telefona. Dugmad na obavijesti: Završeno, Potvrdi, Odgodi 1h. U običnom pregledniku trajnih obavijesti nema.
 
