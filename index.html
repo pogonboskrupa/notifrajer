@@ -20,12 +20,12 @@
   --r:16px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0a100c;--surface:#17211a;--sunk:#101812;--ink:#e6ece7;--muted:#9bab9f;--line:#2b3b30;--shadow:0 1px 2px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.35);
-  --accent:#74d3a8;--accent-ink:#0c130f;--accent-soft:#1b3829;
+  --bg:#090d0b;--surface:#121a15;--sunk:#0d1410;--ink:#e8eee9;--muted:#93a498;--line:#243228;--shadow:0 1px 2px rgba(0,0,0,.5);
+  --accent:#5fd0a0;--accent-ink:#08120c;--accent-soft:#17342590;
   --warn:#e3a43c;--warn-soft:#3a2d15;--late:#f07a72;--late-soft:#3d1c1a;--done:#6c766f;color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0a100c;--surface:#17211a;--sunk:#101812;--ink:#e6ece7;--muted:#9bab9f;--line:#2b3b30;--shadow:0 1px 2px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.35);
-  --accent:#74d3a8;--accent-ink:#0c130f;--accent-soft:#1b3829;
+  --bg:#090d0b;--surface:#121a15;--sunk:#0d1410;--ink:#e8eee9;--muted:#93a498;--line:#243228;--shadow:0 1px 2px rgba(0,0,0,.5);
+  --accent:#5fd0a0;--accent-ink:#08120c;--accent-soft:#17342590;
   --warn:#e3a43c;--warn-soft:#3a2d15;--late:#f07a72;--late-soft:#3d1c1a;--done:#6c766f;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
@@ -279,6 +279,42 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
 .gobar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:3px 0;max-width:260px}
 .gobar i{display:block;height:100%;background:var(--accent)}.gobar i.p{background:var(--warn)}
 .go-line.neg{color:var(--late)}
+/* Kompaktni raspored (v1.5) */
+html,body{font-size:15px;line-height:1.4}
+main{padding:max(12px,env(safe-area-inset-top)) 12px 92px}
+h1{font-size:1.45rem}h2{font-size:1.05rem}h3{font-size:.97rem}
+.top{margin-bottom:8px}
+.eyebrow{font-size:.72rem;margin-bottom:2px}
+button{padding:6px 12px;min-height:34px;border-radius:10px}
+button.sm{padding:3px 9px;min-height:28px;font-size:.8rem}
+input,textarea,select{padding:7px 10px;border-radius:10px;font-size:.95rem}
+label{gap:3px;font-size:.8rem}
+.stack{gap:8px}.row,.row3{gap:8px}
+.search{margin-bottom:8px}
+.search input{min-height:38px;box-shadow:none;border-radius:12px}
+.tiles{gap:6px;margin-bottom:10px}
+.tile{padding:9px 11px;border-radius:12px;box-shadow:none}
+.tile .k{font-size:.68rem}.tile b{font-size:1.3rem}.tile b.txt{font-size:.98rem;padding-top:3px}.tile .s{font-size:.74rem}
+.alert{padding:7px 10px;font-size:.88rem;border-radius:10px}
+.panel{padding:10px 12px;gap:8px;border-radius:12px;box-shadow:none}
+.section-head{margin:16px 0 8px}
+.card{padding:9px 12px 9px 14px;gap:3px;border-radius:12px;box-shadow:none}
+ul.cards{gap:7px}
+.meta{font-size:.78rem}
+.group{margin-top:10px}
+.rok-stat{gap:6px;margin-bottom:8px}.rok-stat div{padding:6px 9px;border-radius:10px}.rok-stat b{font-size:1.1rem}
+.rk-stat{padding:8px 10px}.rk-stat b{font-size:1.35rem}
+.day{min-height:36px;border-radius:9px}
+.cal{gap:3px}
+th,td{padding:4px 6px}
+.tabs{padding:4px;border-radius:18px;bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px}
+.tabs button{padding:5px 2px;font-size:.66rem;border-radius:13px;min-height:0}
+.tabs button svg{width:20px;height:20px}
+@media (min-width:700px){.tabs{margin-bottom:12px}.tabs button{padding:6px 14px;font-size:.88rem;border-radius:11px}.tabs button svg{width:16px;height:16px}}
+.set-group{gap:6px;margin-bottom:14px}
+.set-group>h2{font-size:.72rem}
+.kombi,.wd{padding:8px}
+@media (min-width:1100px){main{padding-left:20px;padding-right:20px}.day{height:54px}}
 /* Postavke */
 #view-postavke{max-width:640px;margin:0 auto}
 .set-group{display:grid;gap:8px;margin-bottom:24px}
@@ -288,7 +324,7 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
 .set-row b{font-weight:600}
 .set-hint{font-size:.85rem;color:var(--muted)}
 </style>
-<script>try{var t=localStorage.getItem("mojiRokovi.tema.v1");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem("mojiRokovi.tema.v1")||"dark";if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head>
 <body>
 <main>
@@ -675,9 +711,9 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
       <div class="panel">
         <label>Tema
           <select id="temaSel">
-            <option value="auto">Prema uređaju</option>
-            <option value="light">Svijetla</option>
             <option value="dark">Tamna</option>
+            <option value="light">Svijetla</option>
+            <option value="auto">Prema uređaju</option>
           </select>
         </label>
       </div>
@@ -787,8 +823,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.4";
+const APP_VERSION = "1.5";
 const CHANGELOG = [
+  { v: "1.5", datum: "10.12.2026", stavke: [
+    "Novi izgled: tamna tema je zadana, a raspored je kompaktniji (manji razmaci, gušće kartice i pločice, uža donja traka) da stane više podataka na ekran. Temu možeš promijeniti u Postavkama.",
+  ] },
   { v: "1.4", datum: "10.12.2026", stavke: [
     "Novi izgled: mekša paleta, zaobljenije kartice, plutajuća donja traka na telefonu i segmentirani tabovi na računaru.",
     "Novi tab Postavke: tema (svijetla / tamna / prema uređaju), obavijesti, godišnji odmor (dani po ugovoru i preneseno), sinhronizacija s Google Sheets, rezervna kopija i vraćanje, zauzeće prostora, ažuriranje i verzija. Sve što je bilo razbacano po dnu stranice i šihtarici sada je na jednom mjestu.",
@@ -3319,8 +3358,8 @@ function renderPostavke() {
   $("#prostorInfo").textContent = `Zauzeto ${mb(n)} MB od ${mb(PROSTOR.limit)} MB. Pri 90% se brišu najstariji završeni rokovi i slike; šihta i radnici se ne brišu.`;
 }
 function initPostavke() {
-  let t = "auto";
-  try { t = localStorage.getItem(TEMA_KEY) || "auto"; } catch (e) { /* bez lokalne memorije */ }
+  let t = "dark";
+  try { t = localStorage.getItem(TEMA_KEY) || "dark"; } catch (e) { /* bez lokalne memorije */ }
   $("#temaSel").value = t;
   $("#temaSel").onchange = () => {
     const v = $("#temaSel").value;
