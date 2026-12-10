@@ -78,7 +78,11 @@ final class Updater {
             in.close();
             con.disconnect();
         }
-        if (f.length() < 100000) throw new Exception("preuzeti fajl je premalen");
+        // APK je zip arhiva (počinje s "PK"); veličina nije pouzdana provjera jer je ova aplikacija mala (~80 KB).
+        boolean zip = false;
+        InputStream chk = new FileInputStream(f);
+        try { zip = chk.read() == 'P' && chk.read() == 'K'; } finally { chk.close(); }
+        if (!zip || f.length() < 10000) throw new Exception("preuzeti fajl nije ispravan APK (" + f.length() + " B)");
         return f;
     }
 
