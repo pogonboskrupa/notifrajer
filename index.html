@@ -12,39 +12,40 @@
 <style>
 /* Plan: pregled dana i pretraga na vrhu, ispod četiri dijela (Rokovi, Šihtarica, Plan rada, Radnici); donja traka na telefonu. */
 :root{
-  --bg:#dfe5de;--surface:#ffffff;--sunk:#e6ebe5;--ink:#17201b;--muted:#53605a;--line:#b9c4ba;--shadow:0 1px 2px rgba(20,40,28,.12),0 3px 10px rgba(20,40,28,.08);
-  --accent:#1f5e43;--accent-ink:#ffffff;--accent-soft:#dcebe2;
+  --bg:#f1f4f0;--surface:#ffffff;--sunk:#e9efe9;--ink:#15221a;--muted:#58675d;--line:#d6dfd7;--shadow:0 1px 2px rgba(18,38,26,.06),0 6px 18px rgba(18,38,26,.07);
+  --accent:#17714d;--accent-ink:#ffffff;--accent-soft:#ddefe4;
   --warn:#a3670f;--warn-soft:#f6ead3;--late:#b3261e;--late-soft:#f7dedb;--done:#8a948d;
   --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
   --body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --r:14px;
+  --r:16px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#080c0a;--surface:#1d281f;--sunk:#141c16;--ink:#e5ebe6;--muted:#9aa89f;--line:#3d4d42;--shadow:0 1px 2px rgba(0,0,0,.5),0 3px 10px rgba(0,0,0,.35);
-  --accent:#6cc49a;--accent-ink:#0f1411;--accent-soft:#1d3428;
+  --bg:#0a100c;--surface:#17211a;--sunk:#101812;--ink:#e6ece7;--muted:#9bab9f;--line:#2b3b30;--shadow:0 1px 2px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.35);
+  --accent:#74d3a8;--accent-ink:#0c130f;--accent-soft:#1b3829;
   --warn:#e3a43c;--warn-soft:#3a2d15;--late:#f07a72;--late-soft:#3d1c1a;--done:#6c766f;color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#080c0a;--surface:#1d281f;--sunk:#141c16;--ink:#e5ebe6;--muted:#9aa89f;--line:#3d4d42;--shadow:0 1px 2px rgba(0,0,0,.5),0 3px 10px rgba(0,0,0,.35);
-  --accent:#6cc49a;--accent-ink:#0f1411;--accent-soft:#1d3428;
+  --bg:#0a100c;--surface:#17211a;--sunk:#101812;--ink:#e6ece7;--muted:#9bab9f;--line:#2b3b30;--shadow:0 1px 2px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.35);
+  --accent:#74d3a8;--accent-ink:#0c130f;--accent-soft:#1b3829;
   --warn:#e3a43c;--warn-soft:#3a2d15;--late:#f07a72;--late-soft:#3d1c1a;--done:#6c766f;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
-main{max-width:780px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 110px}
+main{max-width:780px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 120px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
-h1{font-size:1.7rem;line-height:1.15}
+h1{font-size:1.9rem;line-height:1.1;letter-spacing:-.02em}
 h2{font-size:1.15rem}
 h3{font-size:1.02rem;overflow-wrap:anywhere}
 .hidden{display:none !important}
-button{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;cursor:pointer;transition:background .15s,border-color .15s}
+button{font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 15px;min-height:40px;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
 button:hover:not(:disabled){border-color:var(--muted)}
 button:disabled{opacity:.4;cursor:not-allowed}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 1px 2px rgba(10,30,18,.2)}
 button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 button.ghost:hover{color:var(--late)}
-button.sm{padding:5px 10px;font-size:.85rem}
+button.sm{padding:5px 11px;font-size:.85rem;min-height:34px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 label{display:grid;gap:4px;font-size:.85rem;font-weight:500;color:var(--muted)}
-input,textarea,select{font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;min-width:0}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-width:0}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent);background:var(--surface)}
 textarea{resize:vertical}
 input[type="checkbox"]{width:auto;accent-color:var(--accent);transform:scale(1.15)}
 .check{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:.92rem;font-weight:500}
@@ -63,11 +64,11 @@ input[type="checkbox"]{width:auto;accent-color:var(--accent);transform:scale(1.1
 .status.off i{background:var(--warn)}
 .topRight{display:grid;gap:6px;justify-items:end}
 .search{position:relative;margin-bottom:12px}
-.search input{padding-left:36px;background:var(--surface)}
+.search input{padding-left:38px;background:var(--surface);border-radius:14px;min-height:46px;box-shadow:var(--shadow)}
 .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
 @media (max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}}
-.tile{display:grid;gap:2px;text-align:left;padding:12px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);min-width:0}
+.tile{display:grid;gap:2px;text-align:left;padding:14px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);min-width:0}
 .tile .k{font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .tile b{font-family:var(--display);font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .tile b.txt{font-size:1.1rem;padding-top:6px}
@@ -89,17 +90,18 @@ input[type="checkbox"]{width:auto;accent-color:var(--accent);transform:scale(1.1
 .alert.bad{background:var(--late-soft);border-left-color:var(--late)}
 #alerts:empty{display:none}
 
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom))}
-.tabs button{border:none;background:transparent;display:grid;justify-items:center;gap:2px;font-size:.74rem;font-weight:600;color:var(--muted);padding:6px 2px;border-radius:10px;position:relative}
+.tabs{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 24px rgba(10,30,18,.18);padding:6px}
+.tabs button{border:none;background:transparent;display:grid;justify-items:center;gap:2px;font-size:.7rem;font-weight:600;color:var(--muted);padding:7px 2px;border-radius:16px;position:relative;min-width:0}
+.tabs button span:not(.badge){overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tabs button svg{width:22px;height:22px}
 .tabs button[aria-selected="true"]{color:var(--accent);background:var(--accent-soft)}
 .tabs .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--late);color:#fff;font-size:.66rem;border-radius:99px;padding:0 6px;line-height:1.5}
 @media (min-width:700px){
   main{padding-bottom:40px}
-  .tabs{position:static;display:flex;gap:6px;background:transparent;border:none;padding:0;margin-bottom:16px}
-  .tabs button{display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:700;padding:10px 18px;border:1px solid #d9bf7e;background:#f1deaa;color:#4a3a0c;box-shadow:0 1px 0 rgba(0,0,0,.08);transition:background .15s,transform .15s}
-  .tabs button:hover{background:#f7e8bd;transform:translateY(-1px)}
-  .tabs button[aria-selected="true"]{background:#e3bf63;color:#2e2306;border-color:#c79a2c;box-shadow:inset 0 -3px 0 #a87a14,0 2px 6px rgba(0,0,0,.18)}
+  .tabs{position:static;display:inline-flex;gap:2px;background:var(--sunk);border:1px solid var(--line);border-radius:16px;box-shadow:none;padding:4px;margin-bottom:18px}
+  .tabs button{display:flex;align-items:center;gap:8px;font-size:.95rem;font-weight:600;padding:9px 18px;border-radius:12px}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(10,30,18,.15)}
   .tabs button svg{width:18px;height:18px}
   .tabs .badge{position:static}
 }
@@ -109,7 +111,8 @@ details.panel>summary{cursor:pointer;list-style:none;display:flex;justify-conten
 details.panel>summary::-webkit-details-marker{display:none}
 details.panel>summary::after{content:"+";font-size:1.3rem;color:var(--accent);line-height:1}
 details.panel[open]>summary::after{content:"–"}
-.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:26px 0 10px;flex-wrap:wrap;border-left:5px solid var(--accent);padding-left:10px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:28px 0 10px;flex-wrap:wrap}
+.section-head h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:9px;vertical-align:middle}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{padding:5px 12px;border-radius:99px;font-size:.85rem}
 .chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -276,7 +279,16 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
 .gobar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:3px 0;max-width:260px}
 .gobar i{display:block;height:100%;background:var(--accent)}.gobar i.p{background:var(--warn)}
 .go-line.neg{color:var(--late)}
+/* Postavke */
+#view-postavke{max-width:640px;margin:0 auto}
+.set-group{display:grid;gap:8px;margin-bottom:24px}
+.set-group>h2{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);padding:0 4px;font-family:var(--body)}
+.set-group .panel p{margin:0}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.set-row b{font-weight:600}
+.set-hint{font-size:.85rem;color:var(--muted)}
 </style>
+<script>try{var t=localStorage.getItem("mojiRokovi.tema.v1");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <main>
@@ -287,8 +299,6 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
     </div>
     <div class="topRight">
       <span class="status" id="netStatus"><i></i><span>Povezivanje…</span></span>
-      <button id="install" type="button" class="sm" hidden>Instaliraj</button>
-      <button id="notifBtn" type="button" class="sm" hidden>Uključi obavještenja</button>
     </div>
   </div>
 
@@ -317,6 +327,10 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
     <button type="button" role="tab" data-tab="radnici" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.3.2 4 1.8 4.5 4.5"/></svg>
       <span>Radnici</span>
+    </button>
+    <button type="button" role="tab" data-tab="postavke" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span>Postavke</span>
     </button>
   </nav>
 
@@ -480,10 +494,7 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
     <div class="panel">
       <div class="gobar" aria-hidden="true"><i id="goBar" style="width:0"></i></div>
       <p id="goInfo" class="small" style="margin:0"></p>
-      <div class="row">
-        <label>Po ugovoru (dana)<input id="goUgovor" type="number" min="0" step="1" inputmode="numeric"></label>
-        <label>Preneseno iz prošlog perioda<input id="preneseno" type="number" min="0" step="1" inputmode="numeric"></label>
-      </div>
+      <div class="actions"><button type="button" class="sm" id="goPostavke">Podesi dane u Postavkama</button></div>
     </div>
    </div>
   </section>
@@ -655,28 +666,86 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
    </div>
   </section>
 
+  <!-- POSTAVKE -->
+  <section id="view-postavke" class="hidden" data-view>
+    <div class="section-head first"><h2>Postavke</h2></div>
+
+    <div class="set-group">
+      <h2>Izgled</h2>
+      <div class="panel">
+        <label>Tema
+          <select id="temaSel">
+            <option value="auto">Prema uređaju</option>
+            <option value="light">Svijetla</option>
+            <option value="dark">Tamna</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <h2>Obavijesti</h2>
+      <div class="panel">
+        <p id="obavInfo" class="small"></p>
+        <div class="actions">
+          <button id="notifBtn" type="button" class="sm" hidden>Uključi obavještenja</button>
+          <button id="install" type="button" class="sm" hidden>Instaliraj</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <h2>Godišnji odmor</h2>
+      <div class="panel">
+        <div class="row">
+          <label>Po ugovoru (dana)<input id="goUgovor" type="number" min="0" step="1" inputmode="numeric"></label>
+          <label>Preneseno iz prošlog perioda<input id="preneseno" type="number" min="0" step="1" inputmode="numeric"></label>
+        </div>
+        <p class="set-hint">Period se računa od 01.07. do 30.06.; iskorišteni dani se broje iz šihtarice.</p>
+      </div>
+    </div>
+
+    <div class="set-group hidden" id="sheetBox">
+      <h2>Šihtarica: Google Sheets</h2>
+      <div class="panel">
+        <p class="set-hint">Dvosmjerna sinhronizacija po danu. Ako su aplikacija i tabela mijenjale isti dan, uzima se tabela. Postavljanje je opisano u README-u (Apps Script).</p>
+        <label>Adresa web aplikacije (završava na /exec)<input id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+        <label>Tajni ključ (TOKEN iz skripte)<input id="sheetToken" type="password" autocomplete="off"></label>
+        <label class="check"><input type="checkbox" id="sheetOn"> Uključeno</label>
+        <div class="actions"><button type="button" class="sm" id="sheetNow">Uskladi sada</button></div>
+        <p id="sheetMsg" class="small muted"></p>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <h2>Podaci</h2>
+      <div class="panel">
+        <p id="prostorInfo" class="set-hint"></p>
+        <div class="actions">
+          <button type="button" class="sm" id="backupBtn">Preuzmi rezervnu kopiju</button>
+          <label class="fileBtn sm" style="padding:5px 12px;font-size:.85rem">Vrati iz kopije<input id="restoreFile" type="file" accept="application/json,.json"></label>
+          <button type="button" class="sm" id="shrinkBtn" title="Smanjuje slike veće od oko 260 KB">Smanji sačuvane slike</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <h2>Aplikacija</h2>
+      <div class="panel">
+        <div class="set-row"><b>Verzija</b><button type="button" class="sm" id="verBtn">Verzija</button></div>
+        <div class="hidden" id="updBox">
+          <div class="set-row">
+            <span class="small muted" id="updMsg">Provjera ažuriranja</span>
+            <span class="actions"><button type="button" class="sm" id="updCheck">Provjeri ažuriranje</button><button type="button" class="sm primary hidden" id="updInstall">Ažuriraj</button></span>
+          </div>
+        </div>
+        <p class="set-hint">Radi i bez interneta dok je aplikacija otvorena; izmjene se šalju čim se veza vrati.</p>
+      </div>
+    </div>
+  </section>
+
   <footer>
-    <details class="panel hidden" id="sheetBox" style="width:100%;max-width:520px;text-align:left">
-      <summary>Sinhronizacija šihtarice (Google Sheets)</summary>
-      <p class="small muted">Dvosmjerno: izmjene u aplikaciji i u tabeli se međusobno prenose (po danu; ako su oba mjesta mijenjala isti dan, uzima se tabela). Postavljanje je opisano u README-u (Apps Script).</p>
-      <label>Adresa web aplikacije (Apps Script, završava na /exec)<input id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
-      <label>Tajni ključ (TOKEN iz skripte)<input id="sheetToken" type="password" autocomplete="off"></label>
-      <label class="check"><input type="checkbox" id="sheetOn"> Uključeno</label>
-      <div class="actions"><button type="button" class="sm" id="sheetNow">Uskladi sada</button></div>
-      <p id="sheetMsg" class="small muted"></p>
-    </details>
-    <div class="actions" style="justify-content:center">
-      <button type="button" class="sm" id="backupBtn">Preuzmi rezervnu kopiju</button>
-      <button type="button" class="sm" id="shrinkBtn" title="Smanjuje slike veće od oko 260 KB">Smanji sačuvane slike</button>
-      <label class="fileBtn sm" style="padding:5px 12px;font-size:.85rem">Vrati iz kopije<input id="restoreFile" type="file" accept="application/json,.json"></label>
-    </div>
-    <div class="actions hidden" id="updBox" style="justify-content:center;align-items:center">
-      <button type="button" class="sm" id="updCheck">Provjeri ažuriranje</button>
-      <button type="button" class="sm primary hidden" id="updInstall">Ažuriraj</button>
-      <span class="small muted" id="updMsg"></span>
-    </div>
-    <span>Radi i bez interneta dok je aplikacija otvorena; izmjene se šalju čim se veza vrati.</span>
-    <button type="button" class="ghost sm" id="verBtn">Verzija</button>
+    <span>ŠPD Nedim</span>
   </footer>
 </main>
 
@@ -718,8 +787,12 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.3";
+const APP_VERSION = "1.4";
 const CHANGELOG = [
+  { v: "1.4", datum: "10.12.2026", stavke: [
+    "Novi izgled: mekša paleta, zaobljenije kartice, plutajuća donja traka na telefonu i segmentirani tabovi na računaru.",
+    "Novi tab Postavke: tema (svijetla / tamna / prema uređaju), obavijesti, godišnji odmor (dani po ugovoru i preneseno), sinhronizacija s Google Sheets, rezervna kopija i vraćanje, zauzeće prostora, ažuriranje i verzija. Sve što je bilo razbacano po dnu stranice i šihtarici sada je na jednom mjestu.",
+  ] },
   { v: "1.3", datum: "09.12.2026", stavke: [
     "Šihtarica: dvosmjerna sinhronizacija s Google Sheets tabelom (Šihtarica 2026). Izmjene u aplikaciji idu u tabelu i obrnuto, po danu; ako su oba mjesta mijenjala isti dan, uzima se tabela. Postavljanje: README (Apps Script), a u aplikaciji na dnu „Sinhronizacija šihtarice“.",
   ] },
@@ -2742,6 +2815,7 @@ function renderSearch() {
   $("#view-search").classList.toggle("hidden", !searching);
   for (const v of $$("[data-view]")) v.classList.toggle("hidden", searching || v.id !== `view-${state.tab}`);
   $("#tiles").classList.toggle("hidden", state.tab !== "rokovi");
+  $(".search").classList.toggle("hidden", state.tab === "postavke");
   if (!searching) return;
   const hit = (...xs) => xs.some(x => fold(x).includes(q));
   const now = Date.now();
@@ -2806,13 +2880,14 @@ $("#restoreFile").addEventListener("change", async e => {
 
 // ---------- Tabovi i prikaz ----------
 
-const TABS = ["rokovi", "sihtarica", "plan", "radnici"];
+const TABS = ["rokovi", "sihtarica", "plan", "radnici", "postavke"];
 function showTab(name) {
   if (!TABS.includes(name)) name = "rokovi";
   state.tab = name;
   if (state.q) { state.q = ""; $("#q").value = ""; }
   for (const b of $$("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
   renderSearch();
+  renderPostavke();
   if (location.hash.slice(1) !== name) history.replaceState(null, "", "#" + name);
 }
 for (const b of $$("[data-tab]")) b.onclick = () => showTab(b.dataset.tab);
@@ -2837,6 +2912,7 @@ function renderAll() {
     renderPredlosci();
     renderSearch();
     renderStatus();
+    renderPostavke();
   });
 }
 setInterval(() => { renderOverview(); renderTasks(); renderPlan(); renderSedmica(); checkNotifications(); }, 6e4);
@@ -3027,7 +3103,7 @@ state.oym = { ...state.ym };
 state.sel = todayStr();
 $("#planDatum").value = todayStr(); syncPlanDan();
 function renderVersion() {
-  $("#verBtn").textContent = `Verzija ${APP_VERSION} · šta je novo`;
+  $("#verBtn").textContent = `${APP_VERSION} · šta je novo`;
   const body = $("#verBody");
   body.replaceChildren();
   for (const r of CHANGELOG) {
@@ -3229,6 +3305,34 @@ function initAzuriranje() {
     setTimeout(() => provjeriAzuriranje(false), 3000);
   }
 }
+// ---------- Postavke ----------
+const TEMA_KEY = "mojiRokovi.tema.v1";
+function primijeniTemu(t) {
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+}
+function renderPostavke() {
+  if (state.tab !== "postavke") return;
+  const mb = n => (n / 1e6).toFixed(1).replace(".", ",");
+  let n = 0;
+  try { n = new Blob([JSON.stringify(state.col)]).size; } catch (e) { /* ignoriši */ }
+  $("#prostorInfo").textContent = `Zauzeto ${mb(n)} MB od ${mb(PROSTOR.limit)} MB. Pri 90% se brišu najstariji završeni rokovi i slike; šihta i radnici se ne brišu.`;
+}
+function initPostavke() {
+  let t = "auto";
+  try { t = localStorage.getItem(TEMA_KEY) || "auto"; } catch (e) { /* bez lokalne memorije */ }
+  $("#temaSel").value = t;
+  $("#temaSel").onchange = () => {
+    const v = $("#temaSel").value;
+    try { localStorage.setItem(TEMA_KEY, v); } catch (e) { /* ignoriši */ }
+    primijeniTemu(v);
+  };
+  $("#goPostavke").onclick = () => showTab("postavke");
+  const info = $("#obavInfo");
+  if (typeof AndroidNotif !== "undefined") info.textContent = "Prikvačeni rokovi stoje u traci obavijesti kao trajne obavijesti, a alarmi rade i kad je aplikacija zatvorena. Svaki novi rok je po defaultu prikvačen (kvačica u obrascu za rok).";
+  else if (STANDALONE) info.textContent = "U pregledniku se obavijesti prikazuju dok je aplikacija otvorena. Trajne obavijesti u traci telefona rade u Android aplikaciji (APK).";
+  else info.textContent = "Obavijesti o rokovima i alarmima prikazuju se dok je aplikacija otvorena.";
+}
 if (!STANDALONE) loadLocal();
 renderVersion();
 versionNotice();
@@ -3240,6 +3344,7 @@ if (STANDALONE) bootStandalone();
 nativeSoon();
 initAzuriranje();
 initSheet();
+initPostavke();
 init();
 initDesktop();
 </script>
