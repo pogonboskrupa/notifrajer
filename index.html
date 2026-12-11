@@ -33,6 +33,20 @@
 [data-contrast] .day.today{border-width:3px}[data-contrast] .day.sel{outline-width:3px}
 .mjSazetak{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.82rem;color:var(--muted)}
 .mjSazetak b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dtab{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:.86rem}
+.dtab .tr{display:grid;grid-template-columns:68px 44px minmax(0,1fr) minmax(0,1fr);width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:0;margin:0;color:var(--ink);font:inherit;cursor:pointer;min-height:34px;align-items:stretch}
+.dtab .tr:last-child{border-bottom:0}
+.dtab .th{background:var(--sunk);font-size:.72rem;font-weight:700;color:var(--muted);cursor:default;min-height:0;position:sticky;top:0;z-index:1}
+.dtab .td{padding:6px 7px;border-right:1px solid var(--line);overflow-wrap:anywhere;display:flex;align-items:center;min-width:0}
+.dtab .td:last-child{border-right:0}
+.dtab .td.d{gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}.dtab .td.d small{font-weight:500;color:var(--muted);font-size:.7rem}
+.dtab .td.v{justify-content:center;font-size:.68rem;font-weight:800;letter-spacing:.03em}
+.dtab .tr.we:not(.th){background:color-mix(in srgb,var(--sunk) 60%,transparent)}
+.dtab .tr.we .td.d{color:var(--muted)}
+.dtab .tr.today .td.d b{color:var(--accent)}
+.dtab .tr.sel{outline:2px solid var(--ink);outline-offset:-2px}
+.dtab .tr:not(.th):hover{background:var(--sunk)}
+.dtab .z.ok{text-decoration:line-through;color:var(--muted)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 var(--body);-webkit-font-smoothing:antialiased}
 main{max-width:780px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 120px}
@@ -521,9 +535,6 @@ th,td{padding:4px 6px}
     <div class="section-head first"><h2>Nezavršeni zadaci iz šihte</h2></div>
     <div class="panel" id="todoList"></div>
 
-    <div class="section-head"><h2 id="napTitle">Napomene u mjesecu</h2></div>
-    <div class="panel" id="napList"></div>
-
     <div class="section-head">
       <h2>Rekapitulacija</h2>
       <span class="actions" style="margin:0">
@@ -839,8 +850,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.6.2";
+const APP_VERSION = "1.7";
 const CHANGELOG = [
+  { v: "1.7", datum: "11.12.2026", stavke: [
+    "Šihtarica je sada tabela: svaki dan je jedan red, a kolone su Dan, Vrsta, Napomena i Zadatak. Dodir na red otvara taj dan za uređivanje. Odvojeni popis napomena je uklonjen jer je sve u tabeli.",
+  ] },
   { v: "1.6.2", datum: "11.12.2026", stavke: [
     "Novi logo: smreka na ekranu desktopa, u bojama tamne teme.",
   ] },
@@ -1844,65 +1858,37 @@ $("#form").addEventListener("submit", async e => {
 
 // ---------- Šihtarica ----------
 
-// Pregled napomena i zadataka za prikazani mjesec; klik otvara taj dan.
-function renderNapomene() {
-  const { y, m } = state.ym;
-  const pre = `${y}-${String(m).padStart(2, "0")}-`;
-  const WD = ["ned", "pon", "uto", "sri", "čet", "pet", "sub"];
-  const dani = Object.keys(state.col.dani).filter(k => k.startsWith(pre)).sort()
-    .map(k => ({ k, e: state.col.dani[k] })).filter(({ e }) => e.napomena || e.zadatak);
-  $("#napTitle").textContent = `Napomene u mjesecu: ${fmtMonth(y, m)}`;
-  const box = $("#napList");
-  box.replaceChildren();
-  if (!dani.length) { box.append(el("p", "small muted", "Nema napomena ni zadataka za ovaj mjesec.")); return; }
-  for (const { k, e } of dani) {
-    const d = parseDay(k);
-    const row = el("button", "nap-row" + (state.sel === k ? " sel" : ""));
-    row.type = "button";
-    const dat = el("span", "nap-date");
-    dat.append(el("b", null, `${d.getDate()}.`), el("small", null, WD[d.getDay()]));
-    const body = el("span", "nap-body");
-    if (e.vrsta) { const t = el("span", "nap-tag", LABEL[e.vrsta] || e.vrsta); t.style.setProperty("--c", COLOR[e.vrsta] || "#888"); body.append(t); }
-    if (e.napomena) body.append(el("span", "nap-text", e.napomena));
-    if (e.zadatak) body.append(el("span", "nap-task" + (e.uradjeno ? " done" : ""), `${e.uradjeno ? "✓" : "☐"} ${e.zadatak}`));
-    row.append(dat, body);
-    row.onclick = () => selectDay(k);
-    box.append(row);
-  }
-}
 function renderCal() {
-  renderNapomene();
   const { y, m } = state.ym;
   $("#mjesec").textContent = fmtMonth(y, m);
   const cal = $("#cal");
   cal.replaceChildren();
-  ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"].forEach(w => cal.append(el("div", "wd", w)));
-  const first = (new Date(y, m - 1, 1).getDay() + 6) % 7;
-  for (let i = 0; i < first; i++) cal.append(el("div"));
+  cal.className = "dtab";
+  const WD = ["ned", "pon", "uto", "sri", "čet", "pet", "sub"];
+  const hd = el("div", "tr th");
+  for (const t of ["Dan", "Vrsta", "Napomena", "Zadatak"]) hd.append(el("div", "td", t));
+  cal.append(hd);
   const today = todayStr();
   const n = new Date(y, m, 0).getDate();
   for (let d = 1; d <= n; d++) {
     const datum = dStr(y, m, d);
     const e = dan(datum);
-    const b = el("button", "day");
-    b.type = "button";
-    if (vikend(datum)) b.classList.add("we");
-    if (datum === today) b.classList.add("today");
-    if (datum === state.sel) b.classList.add("sel");
-    b.append(el("span", "n", String(d)));
-    const a = el("span", "a", e ? ABBR[e.vrsta] || "" : "");
-    if (e) {
-      const c = COLOR[e.vrsta] || "#888";
-      b.style.background = `color-mix(in srgb, ${c} 22%, var(--surface))`;
-      a.style.color = c;
-    }
-    b.append(a);
-    if (e && e.zadatak) b.append(el("span", e.uradjeno ? "flag ok" : "flag"));
-    if (e && e.napomena) b.append(el("span", "nap"));
-    b.setAttribute("aria-label", `${d}. ${e ? LABEL[e.vrsta] || e.vrsta : "bez unosa"}${e && e.napomena ? ", " + e.napomena : ""}`);
-    b.title = e && e.napomena ? e.napomena : "";
-    b.onclick = () => selectDay(datum);
-    cal.append(b);
+    const row = el("button", "tr");
+    row.type = "button";
+    if (vikend(datum)) row.classList.add("we");
+    if (datum === today) row.classList.add("today");
+    if (datum === state.sel) row.classList.add("sel");
+    const c = e && COLOR[e.vrsta] ? COLOR[e.vrsta] : "";
+    const dd = el("div", "td d");
+    dd.append(el("b", null, String(d)), el("small", null, WD[parseDay(datum).getDay()]));
+    const v = el("div", "td v", e ? ABBR[e.vrsta] || "" : "");
+    if (c) { v.style.background = `color-mix(in srgb, ${c} 24%, var(--surface))`; v.style.color = c; }
+    const nap = el("div", "td", e && e.napomena ? e.napomena : "");
+    const zad = el("div", "td z" + (e && e.uradjeno ? " ok" : ""), e && e.zadatak ? `${e.uradjeno ? "✓" : "☐"} ${e.zadatak}` : "");
+    row.append(dd, v, nap, zad);
+    row.setAttribute("aria-label", `${d}. ${e ? LABEL[e.vrsta] || e.vrsta : "bez unosa"}`);
+    row.onclick = () => { selectDay(datum); $("#pDatum").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    cal.append(row);
   }
   renderSazetak(y, m, n);
 }
@@ -1915,8 +1901,7 @@ function renderSazetak(y, m, n) {
   box.replaceChildren();
   for (const [v, k] of Object.entries(zbir)) {
     const s = el("span");
-    const b = el("b", null, String(k));
-    s.append(document.createTextNode((LABEL[v] || v) + ": "), b);
+    s.append(document.createTextNode((LABEL[v] || v) + ": "), el("b", null, String(k)));
     box.append(s);
   }
 }
