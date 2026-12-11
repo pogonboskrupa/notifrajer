@@ -27,8 +27,14 @@
   --bg:#090d0b;--surface:#121a15;--sunk:#0d1410;--ink:#e8eee9;--muted:#93a498;--line:#243228;--shadow:0 1px 2px rgba(0,0,0,.5);
   --accent:#5fd0a0;--accent-ink:#08120c;--accent-soft:#17342590;
   --warn:#e3a43c;--warn-soft:#3a2d15;--late:#f07a72;--late-soft:#3d1c1a;--done:#6c766f;color-scheme:dark}
+:root[data-theme="light"][data-contrast]{--ink:#000;--muted:#2b312d;--line:#4a524d;--bg:#fff;--surface:#fff;--sunk:#e9ece9}
+:root[data-theme="dark"][data-contrast]{--ink:#fff;--muted:#d6ded8;--line:#7a8a7f;--bg:#000;--surface:#0a0f0c;--sunk:#000}
+@media (prefers-color-scheme:dark){:root:not([data-theme])[data-contrast]{--ink:#fff;--muted:#d6ded8;--line:#7a8a7f;--bg:#000;--surface:#0a0f0c;--sunk:#000}}
+[data-contrast] .day.today{border-width:3px}[data-contrast] .day.sel{outline-width:3px}
+.mjSazetak{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.82rem;color:var(--muted)}
+.mjSazetak b{color:var(--ink);font-variant-numeric:tabular-nums}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 var(--body);-webkit-font-smoothing:antialiased}
 main{max-width:780px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 120px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
 h1{font-size:1.9rem;line-height:1.1;letter-spacing:-.02em}
@@ -280,7 +286,7 @@ footer{font-size:.8rem;color:var(--muted);margin-top:28px;display:grid;gap:8px;j
 .gobar i{display:block;height:100%;background:var(--accent)}.gobar i.p{background:var(--warn)}
 .go-line.neg{color:var(--late)}
 /* Kompaktni raspored (v1.5) */
-html,body{font-size:15px;line-height:1.4}
+html{font-size:calc(15px * var(--fz,1))}body{font-size:1rem;line-height:1.4}
 main{padding:max(12px,env(safe-area-inset-top)) 12px 92px}
 h1{font-size:1.45rem}h2{font-size:1.05rem}h3{font-size:.97rem}
 .top{margin-bottom:8px}
@@ -324,6 +330,7 @@ th,td{padding:4px 6px}
 .set-row b{font-weight:600}
 .set-hint{font-size:.85rem;color:var(--muted)}
 </style>
+<script>try{var q=localStorage.getItem("mojiRokovi.font.v1");if(q)document.documentElement.style.setProperty("--fz",q);if(localStorage.getItem("mojiRokovi.kontrast.v1")==="1")document.documentElement.dataset.contrast="1"}catch(e){}</script>
 <script>try{var t=localStorage.getItem("mojiRokovi.tema.v1")||"dark";if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head>
 <body>
@@ -485,6 +492,7 @@ th,td{padding:4px 6px}
       </div>
       <div class="cal" id="cal"></div>
       <div class="legend" id="legend"></div>
+      <div class="mjSazetak" id="mjSazetak"></div>
     </div>
 
     <div class="panel" style="margin-top:12px">
@@ -716,6 +724,14 @@ th,td{padding:4px 6px}
             <option value="auto">Prema uređaju</option>
           </select>
         </label>
+        <label>Veličina slova
+          <select id="fontSel">
+            <option value="1">Normalna</option>
+            <option value="1.12">Veća</option>
+            <option value="1.25">Najveća</option>
+          </select>
+        </label>
+        <label class="check"><input id="kontrastChk" type="checkbox"> Visoki kontrast (čitljivije na jakom suncu)</label>
       </div>
     </div>
 
@@ -823,8 +839,12 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.5.2";
+const APP_VERSION = "1.6";
 const CHANGELOG = [
+  { v: "1.6", datum: "11.12.2026", stavke: [
+    "Kalendar šihtarice: ispod kalendara je zbir dana po vrsti za prikazani mjesec, a mjesec se mijenja i prevlačenjem prsta lijevo/desno.",
+    "Postavke → Izgled: veličina slova (normalna, veća, najveća) i visoki kontrast za čitanje na jakom suncu.",
+  ] },
   { v: "1.5.2", datum: "10.12.2026", stavke: [
     "Prije instalacije ažuriranja aplikacija automatski preuzme rezervnu kopiju podataka, da se šihtarica i rokovi mogu vratiti ako instalacija ne sačuva podatke.",
   ] },
@@ -1878,7 +1898,34 @@ function renderCal() {
     b.onclick = () => selectDay(datum);
     cal.append(b);
   }
+  renderSazetak(y, m, n);
 }
+
+// Zbir dana po vrsti za prikazani mjesec (samo vrste koje se pojavljuju).
+function renderSazetak(y, m, n) {
+  const zbir = {};
+  for (let d = 1; d <= n; d++) { const e = dan(dStr(y, m, d)); if (e && e.vrsta) zbir[e.vrsta] = (zbir[e.vrsta] || 0) + 1; }
+  const box = $("#mjSazetak");
+  box.replaceChildren();
+  for (const [v, k] of Object.entries(zbir)) {
+    const s = el("span");
+    const b = el("b", null, String(k));
+    s.append(document.createTextNode((LABEL[v] || v) + ": "), b);
+    box.append(s);
+  }
+}
+// Prevlačenje prstom lijevo/desno mijenja mjesec.
+(function () {
+  let x0 = null, y0 = 0;
+  const c = $("#cal");
+  c.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  c.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) $(dx < 0 ? "#next" : "#prev").click();
+  }, { passive: true });
+})();
 
 function renderLegend() {
   const lg = $("#legend");
@@ -3375,6 +3422,20 @@ function initPostavke() {
     const v = $("#temaSel").value;
     try { localStorage.setItem(TEMA_KEY, v); } catch (e) { /* ignoriši */ }
     primijeniTemu(v);
+  };
+  let f = "1", k = false;
+  try { f = localStorage.getItem("mojiRokovi.font.v1") || "1"; k = localStorage.getItem("mojiRokovi.kontrast.v1") === "1"; } catch (e) { /* bez lokalne memorije */ }
+  $("#fontSel").value = f;
+  $("#kontrastChk").checked = k;
+  $("#fontSel").onchange = () => {
+    const v = $("#fontSel").value;
+    try { localStorage.setItem("mojiRokovi.font.v1", v); } catch (e) { /* ignoriši */ }
+    document.documentElement.style.setProperty("--fz", v);
+  };
+  $("#kontrastChk").onchange = () => {
+    const on = $("#kontrastChk").checked;
+    try { localStorage.setItem("mojiRokovi.kontrast.v1", on ? "1" : "0"); } catch (e) { /* ignoriši */ }
+    if (on) document.documentElement.dataset.contrast = "1"; else delete document.documentElement.dataset.contrast;
   };
   $("#goPostavke").onclick = () => showTab("postavke");
   const info = $("#obavInfo");
