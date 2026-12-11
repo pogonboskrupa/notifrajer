@@ -839,8 +839,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.6.1";
+const APP_VERSION = "1.6.2";
 const CHANGELOG = [
+  { v: "1.6.2", datum: "11.12.2026", stavke: [
+    "Novi logo: smreka na ekranu desktopa, u bojama tamne teme.",
+  ] },
   { v: "1.6.1", datum: "11.12.2026", stavke: [
     "Ažuriranje se pokreće odmah, bez preuzimanja kopije na uređaj. Rezervna kopija je zasebna stavka („Preuzmi rezervnu kopiju“ u Postavkama) i pravi se samo kad ti želiš.",
   ] },
