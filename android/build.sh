@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 : "${ANDROID_JAR:=/tmp/apk/tools/android.jar}"
 : "${KEYSTORE:=$HOME/spd-nedim-keystore.jks}"
 : "${KS_PASS:=spdnedim}"
-: "${VERSION_NAME:=1.7.1}"; : "${VERSION_CODE:=53}"
+: "${VERSION_NAME:=1.8}"; : "${VERSION_CODE:=54}"
 DX=/usr/lib/android-sdk/build-tools/debian/dx
 rm -rf build assets && mkdir -p build/classes assets && cp ../index.html assets/index.html
 javac -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d build/classes src/ba/spd/nedim/*.java 2>&1 | grep -v "^warning\|^Note\|^[0-9]* warning" || true
