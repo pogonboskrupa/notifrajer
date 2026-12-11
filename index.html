@@ -839,8 +839,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.6";
+const APP_VERSION = "1.6.1";
 const CHANGELOG = [
+  { v: "1.6.1", datum: "11.12.2026", stavke: [
+    "Ažuriranje se pokreće odmah, bez preuzimanja kopije na uređaj. Rezervna kopija je zasebna stavka („Preuzmi rezervnu kopiju“ u Postavkama) i pravi se samo kad ti želiš.",
+  ] },
   { v: "1.6", datum: "11.12.2026", stavke: [
     "Kalendar šihtarice: ispod kalendara je zbir dana po vrsti za prikazani mjesec, a mjesec se mijenja i prevlačenjem prsta lijevo/desno.",
     "Postavke → Izgled: veličina slova (normalna, veća, najveća) i visoki kontrast za čitanje na jakom suncu.",
@@ -3389,11 +3392,7 @@ function initAzuriranje() {
   if (!NATIVE_UPD) return;
   $("#updBox").classList.remove("hidden");
   $("#updCheck").onclick = () => provjeriAzuriranje(true);
-  $("#updInstall").onclick = () => {
-    if (!updUrl) return;
-    try { $("#backupBtn").click(); } catch (e) { /* kopija nije obavezna za instalaciju */ }
-    setTimeout(() => AndroidUpdate.install(updUrl), 1200);
-  };
+  $("#updInstall").onclick = () => { if (updUrl) AndroidUpdate.install(updUrl); };
   let zadnja = 0;
   try { zadnja = Number(localStorage.getItem(UPD_KEY)) || 0; } catch (e) { /* bez lokalne memorije */ }
   if (Date.now() - zadnja > 12 * 36e5) {
