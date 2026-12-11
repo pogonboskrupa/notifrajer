@@ -12,20 +12,20 @@
 <style>
 /* Plan: pregled dana i pretraga na vrhu, ispod četiri dijela (Rokovi, Šihtarica, Plan rada, Radnici); donja traka na telefonu. */
 :root{
-  --bg:#f1f4f0;--surface:#ffffff;--sunk:#e9efe9;--ink:#15221a;--muted:#58675d;--line:#d6dfd7;--shadow:0 1px 2px rgba(18,38,26,.06),0 6px 18px rgba(18,38,26,.07);
-  --accent:#17714d;--accent-ink:#ffffff;--accent-soft:#ddefe4;
+  --bg:#e5ebe5;--surface:#f4f7f3;--sunk:#dae3da;--ink:#1d2a22;--muted:#566a5d;--line:#c3d0c5;--we-bg:#ece5d6;--sat:#a5601c;--sun:#b3261e;--shadow:0 1px 2px rgba(18,38,26,.06),0 6px 18px rgba(18,38,26,.07);
+  --accent:#2f7a58;--accent-ink:#ffffff;--accent-soft:#d3e6da;
   --warn:#a3670f;--warn-soft:#f6ead3;--late:#b3261e;--late-soft:#f7dedb;--done:#8a948d;
   --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
   --body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:16px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#090d0b;--surface:#121a15;--sunk:#0d1410;--ink:#e8eee9;--muted:#93a498;--line:#243228;--shadow:0 1px 2px rgba(0,0,0,.5);
-  --accent:#5fd0a0;--accent-ink:#08120c;--accent-soft:#17342590;
+  --bg:#1c2420;--surface:#242e29;--sunk:#1a211d;--ink:#e4ebe5;--muted:#9fb0a5;--line:#36443d;--shadow:0 1px 2px rgba(0,0,0,.35);
+  --accent:#86d4ac;--accent-ink:#0d1a13;--accent-soft:#2c4a3b90;--we-bg:#2e2d27;--sat:#e6b36a;--sun:#ec8f84;
   --warn:#e3a43c;--warn-soft:#3a2d15;--late:#f07a72;--late-soft:#3d1c1a;--done:#6c766f;color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#090d0b;--surface:#121a15;--sunk:#0d1410;--ink:#e8eee9;--muted:#93a498;--line:#243228;--shadow:0 1px 2px rgba(0,0,0,.5);
-  --accent:#5fd0a0;--accent-ink:#08120c;--accent-soft:#17342590;
+  --bg:#1c2420;--surface:#242e29;--sunk:#1a211d;--ink:#e4ebe5;--muted:#9fb0a5;--line:#36443d;--shadow:0 1px 2px rgba(0,0,0,.35);
+  --accent:#86d4ac;--accent-ink:#0d1a13;--accent-soft:#2c4a3b90;--we-bg:#2e2d27;--sat:#e6b36a;--sun:#ec8f84;
   --warn:#e3a43c;--warn-soft:#3a2d15;--late:#f07a72;--late-soft:#3d1c1a;--done:#6c766f;color-scheme:dark}
 :root[data-theme="light"][data-contrast]{--ink:#000;--muted:#2b312d;--line:#4a524d;--bg:#fff;--surface:#fff;--sunk:#e9ece9}
 :root[data-theme="dark"][data-contrast]{--ink:#fff;--muted:#d6ded8;--line:#7a8a7f;--bg:#000;--surface:#0a0f0c;--sunk:#000}
@@ -33,17 +33,20 @@
 [data-contrast] .day.today{border-width:3px}[data-contrast] .day.sel{outline-width:3px}
 .mjSazetak{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.82rem;color:var(--muted)}
 .mjSazetak b{color:var(--ink);font-variant-numeric:tabular-nums}
-.dtab{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:.86rem}
-.dtab .tr{display:grid;grid-template-columns:68px 44px minmax(0,1fr) minmax(0,1fr);width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:0;margin:0;color:var(--ink);font:inherit;cursor:pointer;min-height:34px;align-items:stretch}
+.dtab{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:.82rem;background:var(--surface)}
+.dtab .tr{display:grid;grid-template-columns:62px 48px minmax(0,1fr) minmax(0,1fr);width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:0;margin:0;color:var(--ink);font:inherit;cursor:pointer;min-height:30px;align-items:stretch}
 .dtab .tr:last-child{border-bottom:0}
 .dtab .th{background:var(--sunk);font-size:.72rem;font-weight:700;color:var(--muted);cursor:default;min-height:0;position:sticky;top:0;z-index:1}
-.dtab .td{padding:6px 7px;border-right:1px solid var(--line);overflow-wrap:anywhere;display:flex;align-items:center;min-width:0}
+.dtab .td{padding:4px 6px;line-height:1.3;border-right:1px solid var(--line);overflow-wrap:anywhere;display:flex;align-items:center;min-width:0}
 .dtab .td:last-child{border-right:0}
 .dtab .td.d{gap:5px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}.dtab .td.d small{font-weight:500;color:var(--muted);font-size:.7rem}
 .dtab .td.v{justify-content:center;font-size:.68rem;font-weight:800;letter-spacing:.03em}
-.dtab .tr.we:not(.th){background:color-mix(in srgb,var(--sunk) 60%,transparent)}
-.dtab .tr.we .td.d{color:var(--muted)}
-.dtab .tr.today .td.d b{color:var(--accent)}
+.dtab .tr.we:not(.th){background:var(--we-bg)}
+.dtab .tr.sat .td.d,.dtab .tr.sat .td.d small{color:var(--sat)}
+.dtab .tr.sun .td.d,.dtab .tr.sun .td.d small{color:var(--sun)}
+.dtab .tr.we{box-shadow:inset 3px 0 0 var(--sat)}.dtab .tr.sun{box-shadow:inset 3px 0 0 var(--sun)}
+.dtab .tr:not(.th):nth-child(even):not(.we){background:color-mix(in srgb,var(--sunk) 45%,transparent)}
+.dtab .tr.today{background:var(--accent-soft)!important}.dtab .tr.today .td.d b{color:var(--accent)}
 .dtab .tr.sel{outline:2px solid var(--ink);outline-offset:-2px}
 .dtab .tr:not(.th):hover{background:var(--sunk)}
 .dtab .z.ok{text-decoration:line-through;color:var(--muted)}
@@ -850,8 +853,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.7";
+const APP_VERSION = "1.7.1";
 const CHANGELOG = [
+  { v: "1.7.1", datum: "11.12.2026", stavke: [
+    "Nova sivkasto-zelena paleta (tamna i svijetla tema), kompaktnija tabela šihtarice, a vikendi su obojeni drugačije: subota žućkasto, nedjelja crvenkasto, uz traku s lijeve strane.",
+  ] },
   { v: "1.7", datum: "11.12.2026", stavke: [
     "Šihtarica je sada tabela: svaki dan je jedan red, a kolone su Dan, Vrsta, Napomena i Zadatak. Dodir na red otvara taj dan za uređivanje. Odvojeni popis napomena je uklonjen jer je sve u tabeli.",
   ] },
@@ -1875,7 +1881,7 @@ function renderCal() {
     const e = dan(datum);
     const row = el("button", "tr");
     row.type = "button";
-    if (vikend(datum)) row.classList.add("we");
+    if (vikend(datum)) row.classList.add("we", parseDay(datum).getDay() === 0 ? "sun" : "sat");
     if (datum === today) row.classList.add("today");
     if (datum === state.sel) row.classList.add("sel");
     const c = e && COLOR[e.vrsta] ? COLOR[e.vrsta] : "";
