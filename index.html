@@ -353,6 +353,39 @@ th,td{padding:4px 6px}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .set-row b{font-weight:600}
 .set-hint{font-size:.85rem;color:var(--muted)}
+/* v1.9: preglednost Rokova i Šihtarice */
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.tile{padding:7px 8px;gap:0;border-radius:10px}
+.tile .k{font-size:.6rem;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile b{font-size:1.25rem}.tile b.txt{font-size:.8rem;padding-top:4px;line-height:1.15}
+.tile .s{display:none}
+@media (min-width:700px){.tile .s{display:block;font-size:.72rem}}
+.obav{margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.obav>summary{cursor:pointer;list-style:none;padding:8px 12px;font-size:.82rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.obav>summary::-webkit-details-marker{display:none}
+.obav>summary::after{content:"▾";margin-left:auto;color:var(--muted)}
+.obav[open]>summary::after{content:"▴"}
+.obav.bad{border-color:var(--late)}.obav.bad>summary{color:var(--late)}
+.obav .stack{padding:0 8px 8px;gap:6px}.obav .stack:empty{display:none}
+.rok-stat{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.rok-stat div{padding:5px 4px;text-align:center;border-radius:9px}
+.rok-stat b{font-size:1.05rem}.rok-stat span{font-size:.58rem;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#katFilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:6px}
+#katFilter::-webkit-scrollbar{display:none}
+#katFilter button{white-space:nowrap;flex:none;padding:4px 10px;font-size:.8rem}
+#rokFilter button{padding:4px 11px;font-size:.8rem}
+.pick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.pick::-webkit-scrollbar{display:none}
+.pick button{flex:none;white-space:nowrap;padding:5px 10px;font-size:.82rem}
+.fold{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 10px}
+.fold>summary{cursor:pointer;padding:10px 2px;font-weight:700;font-size:.9rem;list-style:none;display:flex;justify-content:space-between}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"▾";color:var(--muted)}.fold[open]>summary::after{content:"▴"}
+.fold .section-head{margin-top:0}
+.fold[open]{padding-bottom:10px}
+details.rangebox>summary{cursor:pointer;font-size:.85rem;color:var(--muted);padding:6px 0}
+.monthbar h2{font-size:1.05rem}
+.dtab .th{top:0}
 </style>
 <script>try{var q=localStorage.getItem("mojiRokovi.font.v1");if(q)document.documentElement.style.setProperty("--fz",q);if(localStorage.getItem("mojiRokovi.kontrast.v1")==="1")document.documentElement.dataset.contrast="1"}catch(e){}</script>
 <script>try{var t=localStorage.getItem("mojiRokovi.tema.v1")||"dark";if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="dark"}</script>
@@ -375,8 +408,11 @@ th,td{padding:4px 6px}
   </div>
 
   <div class="tiles" id="tiles" aria-label="Pregled dana"></div>
-  <div id="alarmi" class="stack alarmi"></div>
-  <div id="alerts" class="stack" style="margin-bottom:14px"></div>
+  <details class="obav hidden" id="obav">
+    <summary id="obavSum">Obavijesti</summary>
+    <div id="alarmi" class="stack alarmi"></div>
+    <div id="alerts" class="stack"></div>
+  </details>
 
   <nav class="tabs" role="tablist" aria-label="Dijelovi aplikacije">
     <button type="button" role="tab" data-tab="rokovi" aria-selected="true">
@@ -534,10 +570,10 @@ th,td{padding:4px 6px}
         <button id="pPrev" type="button" disabled>Kao prethodni radni dan</button>
         <button class="ghost" id="pClear" type="button" disabled>Obriši unos</button>
       </div>
-      <div class="rangebox">
+      <details class="rangebox"><summary>Upiši raspon dana</summary>
         <label>Upiši istu vrstu do datuma (samo radni dani bez unosa)<input id="pDo" type="date"></label>
         <div class="actions"><button type="button" id="pRange" disabled>Upiši raspon</button></div>
-      </div>
+      </details>
     </div>
 
    </div>
@@ -545,6 +581,7 @@ th,td{padding:4px 6px}
     <div class="section-head first"><h2>Nezavršeni zadaci iz šihte</h2></div>
     <div class="panel" id="todoList"></div>
 
+    <details class="fold"><summary>Rekapitulacija i izvještaji</summary>
     <div class="section-head">
       <h2>Rekapitulacija</h2>
       <span class="actions" style="margin:0">
@@ -554,13 +591,16 @@ th,td{padding:4px 6px}
       </span>
     </div>
     <div class="panel tablewrap" id="rekap"></div>
+    </details>
 
+    <details class="fold"><summary>Godišnji odmor</summary>
     <div class="section-head"><h2>Godišnji odmor</h2><span class="small muted" id="goPeriod"></span></div>
     <div class="panel">
       <div class="gobar" aria-hidden="true"><i id="goBar" style="width:0"></i></div>
       <p id="goInfo" class="small" style="margin:0"></p>
       <div class="actions"><button type="button" class="sm" id="goPostavke">Podesi dane u Postavkama</button></div>
     </div>
+    </details>
    </div>
   </section>
 
@@ -860,8 +900,12 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.8";
+const APP_VERSION = "1.9";
 const CHANGELOG = [
+  { v: "1.9", datum: "11.12.2026", stavke: [
+    "Rokovi i Šihtarica su pregledniji: pločice na vrhu su sabijene u jedan red, obavijesti i upozorenja su sklopive (otvorene samo kad nešto kasni), kategorije se listaju vodoravno, a vrste dana u šihtarici su u jednom redu.",
+    "Šihtarica: rekapitulacija i godišnji odmor su sklopivi okviri, a upis raspona dana je uklonjen iz glavnog prikaza (otvara se po potrebi).",
+  ] },
   { v: "1.8", datum: "11.12.2026", stavke: [
     "Napomenu i zadatak sada upisuješ direktno u tabeli šihtarice (klik na polje, Enter ili izlaz iz polja sprema), a kvačica uz zadatak ga označava urađenim. Dodir na broj dana ili vrstu i dalje otvara dan u formi ispod.",
   ] },
@@ -3033,6 +3077,18 @@ for (const b of $$("[data-tab]")) b.onclick = () => showTab(b.dataset.tab);
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 
 let renderQueued = false;
+let obavRucno = false;
+// Obavijesti su sklopive i zatvorene; crveni okvir upozorava da nešto kasni.
+function osvjeziObav() {
+  const box = $("#obav");
+  const n = $("#alarmi").children.length + $("#alerts").children.length;
+  box.classList.toggle("hidden", !n);
+  if (!n) return;
+  const hit = !!$("#alerts .alert.bad");
+  box.classList.toggle("bad", hit);
+  $("#obavSum").textContent = `${hit ? "⚠ " : "🔔 "}Obavijesti (${n})`;
+}
+$("#obav").addEventListener("toggle", e => { if (e.isTrusted) obavRucno = true; });
 function renderAll() {
   if (renderQueued) return;
   renderQueued = true;
@@ -3052,6 +3108,7 @@ function renderAll() {
     renderSearch();
     renderStatus();
     renderPostavke();
+    osvjeziObav();
   });
 }
 setInterval(() => { renderOverview(); renderTasks(); renderPlan(); renderSedmica(); checkNotifications(); }, 6e4);
