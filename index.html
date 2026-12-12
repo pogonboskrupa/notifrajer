@@ -353,6 +353,21 @@ th,td{padding:4px 6px}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .set-row b{font-weight:600}
 .set-hint{font-size:.85rem;color:var(--muted)}
+/* v1.10 */
+body[data-tab="radnici"] #obav,body[data-tab="postavke"] #obav,body[data-tab="radnici"] .tiles,body[data-tab="postavke"] .tiles{display:none}
+h1{font-size:1.3rem}
+.eyebrow{letter-spacing:.06em}
+.panel{border-radius:14px}
+.section-head h2{font-size:.95rem}
+.calbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.calbar .sm[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.selbar{position:fixed;left:8px;right:8px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 66px);z-index:30;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--accent);box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.selbar b{margin-right:auto;font-size:.85rem}
+.dtab .tr.chk{background:var(--accent-soft)!important;box-shadow:inset 3px 0 0 var(--accent)}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vgrid button{display:flex;align-items:center;gap:8px;justify-content:flex-start;padding:12px 12px;border-radius:12px;font-size:.92rem}
+.vgrid button i{width:12px;height:12px;border-radius:50%;flex:none}
+.vgrid button.clr{grid-column:1/-1;justify-content:center;color:var(--muted)}
 /* v1.9: preglednost Rokova i Šihtarice */
 .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
 .tile{padding:7px 8px;gap:0;border-radius:10px}
@@ -394,7 +409,7 @@ details.rangebox>summary{cursor:pointer;font-size:.85rem;color:var(--muted);padd
 <main>
   <div class="top">
     <div>
-      <p class="eyebrow"><span>ŠPD Nedim</span> · <span id="today">Danas</span></p>
+      <p class="eyebrow"><span id="today">Danas</span></p>
       <h1 id="greet">ŠPD Nedim</h1>
     </div>
     <div class="topRight">
@@ -550,6 +565,7 @@ details.rangebox>summary{cursor:pointer;font-size:.85rem;color:var(--muted);padd
         <h2 id="mjesec"></h2>
         <button type="button" id="next" aria-label="Sljedeći mjesec">›</button>
       </div>
+      <div class="calbar"><button type="button" class="sm" id="selToggle" aria-pressed="false">Označi dane</button><span class="small muted">Dugi pritisak na dan = brza vrsta</span></div>
       <div class="cal" id="cal"></div>
       <div class="legend" id="legend"></div>
       <div class="mjSazetak" id="mjSazetak"></div>
@@ -587,6 +603,7 @@ details.rangebox>summary{cursor:pointer;font-size:.85rem;color:var(--muted);padd
       <span class="actions" style="margin:0">
         <button type="button" class="sm" id="csvMjesec">Excel (CSV): mjesec</button>
         <button type="button" class="sm" id="csvGodina">Excel (CSV): godina</button>
+        <button type="button" class="sm" id="pdfMjesec">PDF: mjesec</button>
         <button type="button" class="sm" id="openReport">Mjesečni izvještaj</button>
       </span>
     </div>
@@ -606,7 +623,7 @@ details.rangebox>summary{cursor:pointer;font-size:.85rem;color:var(--muted);padd
 
   <!-- PLAN RADA -->
   <section id="view-plan" class="hidden" data-view>
-    <details class="panel" id="planPanel" open>
+    <details class="panel" id="planPanel">
       <summary>Nova stavka plana</summary>
       <form id="planForm" class="stack">
         <input type="hidden" id="planEditId">
@@ -871,12 +888,28 @@ details.rangebox>summary{cursor:pointer;font-size:.85rem;color:var(--muted);padd
   </div>
 </dialog>
 
+<div class="selbar hidden" id="selBar" role="region" aria-label="Označeni dani">
+  <b id="selCount">0 dana</b>
+  <button type="button" class="sm primary" id="selVrsta">Vrsta…</button>
+  <button type="button" class="sm" id="selRadni">Radni dani</button>
+  <button type="button" class="sm" id="selClear">Poništi</button>
+  <button type="button" class="sm" id="selDone">Gotovo</button>
+</div>
+
+<dialog id="vrstaDlg">
+  <div class="stack">
+    <div class="meta"><h3 id="vrstaTitle">Vrsta dana</h3><button type="button" class="sm" id="vrstaClose">Zatvori</button></div>
+    <div class="vgrid" id="vrstaGrid"></div>
+  </div>
+</dialog>
+
 <dialog id="reportDlg">
   <div class="stack">
     <div class="meta"><h2 id="repTitle">Izvještaj</h2><button type="button" class="sm" id="repClose">Zatvori</button></div>
     <div class="tablewrap" id="repBody"></div>
     <div class="actions">
       <button type="button" class="primary" id="repCopy">Kopiraj za Excel</button>
+      <button type="button" id="repPdf">Preuzmi PDF</button>
       <button type="button" id="repCsv">Preuzmi CSV</button>
       <button type="button" id="repPrint" class="hidden">Štampaj / PDF</button>
       <span class="small muted" id="repMsg"></span>
@@ -900,8 +933,14 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.9";
+const APP_VERSION = "1.10";
 const CHANGELOG = [
+  { v: "1.10", datum: "12.12.2026", stavke: [
+    "Šihtarica: dugi pritisak na dan ili vrstu otvara brzi izbor vrste (jedan dodir).",
+    "Šihtarica: „Označi dane“ — označiš više dana (ili „Radni dani“), pa im odjednom daš vrstu.",
+    "PDF mjesečni izvještaj (tabela dana i zbir po vrstama), uz postojeći Excel/CSV.",
+    "Redizajn: kompaktnije zaglavlje, poruke nestaju same, obavijesti i pločice se ne prikazuju na Radnicima i u Postavkama, a obrazac Plana rada je sklopljen dok ti ne zatreba.",
+  ] },
   { v: "1.9", datum: "11.12.2026", stavke: [
     "Rokovi i Šihtarica su pregledniji: pločice na vrhu su sabijene u jedan red, obavijesti i upozorenja su sklopive (otvorene samo kad nešto kasni), kategorije se listaju vodoravno, a vrste dana u šihtarici su u jednom redu.",
     "Šihtarica: rekapitulacija i godišnji odmor su sklopivi okviri, a upis raspona dana je uklonjen iz glavnog prikaza (otvara se po potrebi).",
@@ -1115,7 +1154,15 @@ function el(tag, cls, text) {
   if (text != null) n.textContent = text;
   return n;
 }
-function note(msg, ok) { const n = $("#note"); n.textContent = msg || ""; n.classList.toggle("ok-note", !!ok); }
+let noteT = 0;
+// Poruke nestaju same (uspjeh za 5 s, greška za 10 s) da ne zauzimaju mjesto na svim tabovima.
+function note(msg, ok) {
+  const n = $("#note");
+  n.textContent = msg || "";
+  n.classList.toggle("ok-note", !!ok);
+  clearTimeout(noteT);
+  if (msg) noteT = setTimeout(() => { n.textContent = ""; }, ok ? 5000 : 10000);
+}
 function errMsg(err) { return err && err.message ? err.message : "nepoznata greška"; }
 
 function rel(ms) {
@@ -1919,6 +1966,77 @@ $("#form").addEventListener("submit", async e => {
 // ---------- Šihtarica ----------
 
 let unosUToku = false;
+let selMode = false;
+const selDani = new Set();
+let vrstaCilj = []; // dani na koje se primjenjuje izbor vrste u dijalogu
+
+function postaviVrstu(dani, vrsta) {
+  for (const d of dani) {
+    const old = dan(d) || {};
+    const novo = { ...old, vrsta, napomena: old.napomena || "", zadatak: old.zadatak || "", uradjeno: !!old.uradjeno };
+    put(`dani/${d}`, !vrsta && !novo.napomena && !novo.zadatak ? null : novo);
+  }
+}
+function otvoriVrste(dani) {
+  vrstaCilj = dani;
+  $("#vrstaTitle").textContent = dani.length === 1 ? fmtDay(dani[0]) : `${dani.length} dana`;
+  const g = $("#vrstaGrid");
+  g.replaceChildren();
+  for (const v of Object.keys(LABEL)) {
+    const b = el("button");
+    b.type = "button";
+    const i = el("i");
+    i.style.background = COLOR[v];
+    b.append(i, document.createTextNode(LABEL[v]));
+    b.onclick = () => { postaviVrstu(vrstaCilj, v); zavrsiOdabir(); $("#vrstaDlg").close(); };
+    g.append(b);
+  }
+  const c = el("button", "clr", "Obriši vrstu");
+  c.type = "button";
+  c.onclick = () => { postaviVrstu(vrstaCilj, ""); zavrsiOdabir(); $("#vrstaDlg").close(); };
+  g.append(c);
+  $("#vrstaDlg").showModal();
+}
+function zavrsiOdabir() { if (selMode) { selDani.clear(); osvjeziOdabir(); renderCal(); } }
+function osvjeziOdabir() {
+  $("#selBar").classList.toggle("hidden", !selMode);
+  $("#selToggle").setAttribute("aria-pressed", String(selMode));
+  $("#selCount").textContent = `${selDani.size} ${selDani.size === 1 ? "dan" : "dana"}`;
+  $("#selVrsta").disabled = !selDani.size;
+}
+function prebaciOdabir(on) {
+  selMode = on;
+  selDani.clear();
+  osvjeziOdabir();
+  renderCal();
+}
+$("#selToggle").onclick = () => prebaciOdabir(!selMode);
+$("#selDone").onclick = () => prebaciOdabir(false);
+$("#selClear").onclick = () => { selDani.clear(); osvjeziOdabir(); renderCal(); };
+$("#selVrsta").onclick = () => { if (selDani.size) otvoriVrste([...selDani].sort()); };
+$("#selRadni").onclick = () => {
+  const { y, m } = state.ym;
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) { const k = dStr(y, m, d); if (!vikend(k)) selDani.add(k); }
+  osvjeziOdabir();
+  renderCal();
+};
+$("#vrstaClose").onclick = () => $("#vrstaDlg").close();
+// Dodir otvara dan (ili označava u načinu označavanja), a dugi pritisak nudi brzi izbor vrste.
+function dodirDana(cell, datum) {
+  let t = 0, dug = false;
+  const stani = () => clearTimeout(t);
+  cell.addEventListener("pointerdown", () => { dug = false; t = setTimeout(() => { dug = true; navigator.vibrate && navigator.vibrate(20); otvoriVrste([datum]); }, 480); });
+  for (const ev of ["pointerup", "pointerleave", "pointercancel", "pointermove"]) cell.addEventListener(ev, ev === "pointermove" ? () => {} : stani);
+  cell.addEventListener("contextmenu", e => e.preventDefault());
+  cell.addEventListener("click", () => {
+    if (dug) { dug = false; return; }
+    if (selMode) {
+      if (selDani.has(datum)) selDani.delete(datum); else selDani.add(datum);
+      osvjeziOdabir();
+      renderCal();
+    } else { selectDay(datum); $("#pDatum").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+}
 // Polje u tabeli: Enter potvrđuje, a promjena se sprema čim polje izgubi fokus.
 function polje(oznaka, vrijednost) {
   const t = el("textarea");
@@ -1969,8 +2087,9 @@ function renderCal() {
     dd.append(el("b", null, String(d)), el("small", null, WD[parseDay(datum).getDay()]));
     const v = el("div", "td v", e ? ABBR[e.vrsta] || "" : "");
     if (c) { v.style.background = `color-mix(in srgb, ${c} 24%, var(--surface))`; v.style.color = c; }
-    const otvori = () => { selectDay(datum); $("#pDatum").scrollIntoView({ behavior: "smooth", block: "start" }); };
-    dd.onclick = v.onclick = otvori;
+    dodirDana(dd, datum);
+    dodirDana(v, datum);
+    if (selDani.has(datum)) row.classList.add("chk");
     const nap = el("div", "td in");
     const napIn = polje("Napomena", e && e.napomena);
     nap.append(napIn);
@@ -2301,6 +2420,104 @@ function izvozCsv(od, do_, ime) {
 const ddmmyyyy = s => ddmm(parseDay(s));
 $("#csvMjesec").onclick = () => { const { y, m } = state.ym; izvozCsv(dStr(y, m, 1), dStr(y, m, new Date(y, m, 0).getDate()), `sihtarica-${y}-${pad(m)}`); };
 $("#csvGodina").onclick = () => { const { y } = state.ym; izvozCsv(`${y}-01-01`, `${y}-12-31`, `sihtarica-${y}`); };
+// ---------- PDF izvještaj (stranice se crtaju na canvas i ugrađuju kao JPEG, da slova č ć š đ ž ostanu ispravna) ----------
+function nacrtajIzvjestaj(y, m) {
+  const W = 1240, H = 1754, PAD = 70, F = "Arial, Helvetica, sans-serif";
+  const stranice = [];
+  let cv, g, yy;
+  const nova = () => { cv = document.createElement("canvas"); cv.width = W; cv.height = H; g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#000"; stranice.push(cv); yy = PAD; };
+  const kol = [{ t: "Datum", w: 150 }, { t: "Dan", w: 80 }, { t: "Vrsta", w: 220 }, { t: "Napomena", w: 410 }, { t: "Zadatak", w: 240 }];
+  const tekst = (txt, x, w, font) => {
+    g.font = font;
+    const rijeci = String(txt).split(/\s+/), linije = [];
+    let l = "";
+    for (const r of rijeci) { const t = l ? l + " " + r : r; if (g.measureText(t).width > w - 14 && l) { linije.push(l); l = r; } else l = t; }
+    if (l) linije.push(l);
+    return linije;
+  };
+  const red = (celije, opts = {}) => {
+    const font = `${opts.bold ? "bold " : ""}22px ${F}`;
+    const sl = celije.map((c, i) => tekst(c, 0, kol[i].w, font));
+    const h = Math.max(1, ...sl.map(a => a.length)) * 28 + 12;
+    if (yy + h > H - PAD) { nova(); zaglavlje(); }
+    if (opts.bg) { g.fillStyle = opts.bg; g.fillRect(PAD, yy, W - 2 * PAD, h); g.fillStyle = "#000"; }
+    let x = PAD;
+    celije.forEach((c, i) => {
+      g.font = font; g.fillStyle = opts.color || "#000";
+      sl[i].forEach((ln, j) => g.fillText(ln, x + 7, yy + 28 + j * 28 - 4));
+      x += kol[i].w;
+    });
+    g.strokeStyle = "#bbb"; g.lineWidth = 1; g.beginPath(); g.moveTo(PAD, yy + h); g.lineTo(W - PAD, yy + h); g.stroke();
+    yy += h;
+  };
+  const zaglavlje = () => { red(kol.map(k => k.t), { bold: true, bg: "#dfe8e2" }); };
+  nova();
+  g.font = `bold 40px ${F}`; g.fillText(`Evidencija rada · ${fmtMonth(y, m)}`, PAD, yy + 40); yy += 70;
+  zaglavlje();
+  const n = new Date(y, m, 0).getDate();
+  const zb = {};
+  for (let d = 1; d <= n; d++) {
+    const datum = dStr(y, m, d), e = dan(datum);
+    if (e && e.vrsta) zb[e.vrsta] = (zb[e.vrsta] || 0) + 1;
+    red([fmtShort(datum), DANI_KR[parseDay(datum).getDay()], e ? LABEL[e.vrsta] || "" : "", e ? e.napomena || "" : "", e && e.zadatak ? `${e.uradjeno ? "[x]" : "[ ]"} ${e.zadatak}` : ""], { bg: vikend(datum) ? "#f1ece0" : "" });
+  }
+  yy += 24;
+  if (yy + 40 > H - PAD) { nova(); }
+  g.font = `bold 28px ${F}`; g.fillStyle = "#000"; g.fillText("Zbir", PAD, yy + 28); yy += 44;
+  let uk = 0;
+  for (const [v, k] of Object.entries(zb)) {
+    uk += k;
+    if (yy + 34 > H - PAD) nova();
+    g.font = `22px ${F}`; g.fillText(`${LABEL[v] || v}: ${k} dana (${k * 8} h)`, PAD + 7, yy + 24); yy += 34;
+  }
+  g.font = `bold 24px ${F}`; g.fillText(`Ukupno: ${uk} dana (${uk * 8} h)`, PAD + 7, yy + 30);
+  stranice.forEach((c, i) => { const x = c.getContext("2d"); x.font = `18px ${F}`; x.fillStyle = "#666"; x.fillText(`ŠPD Nedim · strana ${i + 1}/${stranice.length}`, PAD, H - 30); });
+  return stranice;
+}
+// Minimalan PDF: svaka strana je jedna JPEG slika preko cijele A4 stranice.
+function napraviPdf(canvasi) {
+  const enc = new TextEncoder();
+  const dijelovi = [];
+  const offs = [];
+  let duz = 0;
+  const dodaj = d => { const u = typeof d === "string" ? enc.encode(d) : d; dijelovi.push(u); duz += u.length; };
+  const obj = (n, sadrzaj) => { offs[n] = duz; dodaj(`${n} 0 obj\n`); dodaj(sadrzaj); dodaj("\nendobj\n"); };
+  const N = canvasi.length;
+  dodaj("%PDF-1.4\n");
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, `<< /Type /Pages /Count ${N} /Kids [${canvasi.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] >>`);
+  canvasi.forEach((c, i) => {
+    const base = 3 + i * 3;
+    const b64 = c.toDataURL("image/jpeg", 0.85).split(",")[1];
+    const bin = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+    obj(base, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${base + 1} 0 R >> >> /Contents ${base + 2} 0 R >>`);
+    offs[base + 1] = duz;
+    dodaj(`${base + 1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n`);
+    dodaj(bin);
+    dodaj("\nendstream\nendobj\n");
+    const cont = "q 595 0 0 842 0 0 cm /Im0 Do Q";
+    obj(base + 2, `<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`);
+  });
+  const total = 3 + N * 3;
+  const xref = duz;
+  dodaj(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for (let i = 1; i < total; i++) dodaj(String(offs[i]).padStart(10, "0") + " 00000 n \n");
+  dodaj(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(dijelovi, { type: "application/pdf" });
+}
+async function izvozPdf(msgSel) {
+  try {
+    const { y, m } = state.ym;
+    await saveFile(`sihtarica-${y}-${pad(m)}.pdf`, napraviPdf(nacrtajIzvjestaj(y, m)));
+    if (msgSel) $(msgSel).textContent = "PDF je spreman.";
+    else note("PDF je spreman.", true);
+  } catch (e) {
+    const msg = "PDF nije napravljen: " + errMsg(e);
+    if (msgSel) $(msgSel).textContent = msg; else note(msg);
+  }
+}
+$("#repPdf").onclick = () => izvozPdf("#repMsg");
+$("#pdfMjesec").onclick = () => izvozPdf();
 $("#repClose").onclick = () => $("#reportDlg").close();
 $("#repCopy").onclick = async () => {
   const tsv = reportRows().map(r => r.join("\t")).join("\n");
@@ -3067,6 +3284,7 @@ const TABS = ["rokovi", "sihtarica", "plan", "radnici", "postavke"];
 function showTab(name) {
   if (!TABS.includes(name)) name = "rokovi";
   state.tab = name;
+  document.body.dataset.tab = name;
   if (state.q) { state.q = ""; $("#q").value = ""; }
   for (const b of $$("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
   renderSearch();
