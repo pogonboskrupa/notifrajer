@@ -401,6 +401,31 @@ h1{font-size:1.3rem}
 details.rangebox>summary{cursor:pointer;font-size:.85rem;color:var(--muted);padding:6px 0}
 .monthbar h2{font-size:1.05rem}
 .dtab .th{top:0}
+/* v1.11: skala razmaka 8/16/24 i dovoljno velike površine za dodir */
+:root{--s1:8px;--s2:16px;--s3:24px}
+main{padding-left:var(--s2);padding-right:var(--s2)}
+.stack,.panel,.card,.actions,.quick,ul.cards,.set-group,.set-group .panel{gap:var(--s1)}
+.panel{padding:var(--s2)}
+.card{padding:12px}
+.card::before{width:4px}
+.alert,.obav>summary,.fold>summary{padding-top:12px;padding-bottom:12px}
+.group,.set-group{margin-top:var(--s3)}
+.section-head{margin:var(--s3) 0 var(--s1)}
+.section-head.first{margin-top:0}
+button{min-height:40px}
+button.sm{min-height:40px;padding:8px 12px}
+button.primary{min-height:48px}
+button.primary.sm{min-height:44px}
+.chips button,.pick button,#katFilter button,#rokFilter button{min-height:36px}
+.chips,.pick,.actions{gap:var(--s1)}
+input,select,textarea{min-height:44px}
+.tabs button{min-height:48px}
+.dtab .tr{min-height:40px}
+.dtab .td{padding:8px 6px}
+.dtab .td.in textarea{padding:9px 6px;min-height:40px}
+.dtab .td.zc input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;margin:9px 0 0 6px}
+.selbar{gap:var(--s1)}
+.selbar button{min-height:44px}
 </style>
 <script>try{var q=localStorage.getItem("mojiRokovi.font.v1");if(q)document.documentElement.style.setProperty("--fz",q);if(localStorage.getItem("mojiRokovi.kontrast.v1")==="1")document.documentElement.dataset.contrast="1"}catch(e){}</script>
 <script>try{var t=localStorage.getItem("mojiRokovi.tema.v1")||"dark";if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="dark"}</script>
@@ -933,8 +958,12 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.10";
+const APP_VERSION = "1.11";
 const CHANGELOG = [
+  { v: "1.11", datum: "13.12.2026", stavke: [
+    "Razmaci slijede jednu skalu (8, 16, 24 px): 8 unutar grupe, 24 između grupa, ista margina i isti unutrašnji razmak svih kartica.",
+    "Veće površine za dodir: glavna dugmad su visoka 48 px, ostala najmanje 40 px s razmakom od 8 px, a redovi i polja u tabeli šihtarice 40 px.",
+  ] },
   { v: "1.10", datum: "12.12.2026", stavke: [
     "Šihtarica: dugi pritisak na dan ili vrstu otvara brzi izbor vrste (jedan dodir).",
     "Šihtarica: „Označi dane“ — označiš više dana (ili „Radni dani“), pa im odjednom daš vrstu.",
