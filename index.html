@@ -958,8 +958,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.12";
+const APP_VERSION = "1.12.1";
 const CHANGELOG = [
+  { v: "1.12.1", datum: "14.12.2026", stavke: [
+    "Sinhronizacija rokova, rasporeda i radnika više ne ovisi o šihtarici: ako šihtarica javi grešku, ostalo se svejedno usklađuje. Poruka u Postavkama sada pokazuje koliko stavki ima na uređaju.",
+  ] },
   { v: "1.12", datum: "14.12.2026", stavke: [
     "Google tabela je sada baza za sve: pored šihtarice, rokovi, raspored (plan rada) i spisak radnika dobijaju svoje listove (Rokovi, Raspored, Radnici) koje možeš i ručno uređivati, pa su isti na mobitelu i desktopu. Novija izmjena stavke pobjeđuje, a brisanje se prenosi (u tabeli upiši DA u kolonu Obriši). Postavke i prevoz se čuvaju u skrivenom listu. Slike priloga ostaju na uređaju na kojem su dodane.",
     "Za to treba zalijepiti novi kod u Apps Script (google-apps-script/Sihtarica.gs) i ponovo ga objaviti.",
@@ -3685,11 +3688,24 @@ async function sheetCall(c, body) {
   return j;
 }
 let sheetBusy = false, sheetTimer = 0, sheetApplying = false, podaciUcitani = false;
+// Šihtarica (po danu) i ostalo (rokovi, raspored, radnici, postavke) se usklađuju nezavisno: greška u jednom ne zaustavlja drugo.
 async function sheetSync(rucno) {
   const c = sheetCfg(), msg = $("#sheetMsg");
   if (!c.on || !c.url || !c.token || sheetBusy || !podaciUcitani) return;
   sheetBusy = true;
+  const dijelovi = [];
+  try { dijelovi.push(await sihtaricaSync(c)); }
+  catch (e) { dijelovi.push("Šihtarica nije usklađena: " + errMsg(e) + "."); }
   try {
+    const a = await appSync(c);
+    dijelovi.push(`Rokovi, raspored, radnici i postavke: iz tabele ${a.dolje}, u tabelu ${a.gore}` + (a.preveliko ? `, ${a.preveliko} prevelikih preskočeno` : "") + `. Na uređaju: rokova ${Object.keys(state.col.rokovi).length}, planova ${Object.keys(state.col.plan).length}, radnika ${Object.keys(state.col.radnici).length}.`);
+  } catch (e) {
+    dijelovi.push(/nepoznata radnja/.test(errMsg(e)) ? "Rokovi, raspored i radnici se ne sinhronizuju: zalijepi novi kod Apps Scripta (v1.12) i ponovo objavi (New version)." : "Rokovi, raspored i radnici: " + errMsg(e) + ".");
+  }
+  sheetBusy = false;
+  if (msg) msg.textContent = `${new Date().toLocaleTimeString("bs")} · ` + dijelovi.join(" ");
+}
+async function sihtaricaSync(c) {
     const g = await sheetCall(c, { action: "get" });
     const godina = String(g.godina || "");
     if (!godina) throw new Error("u tabeli nema datuma");
@@ -3709,19 +3725,7 @@ async function sheetSync(rucno) {
     }
     try { localStorage.setItem(SHEET_BASE, JSON.stringify({ godina, base: m.base })); } catch (e) { /* ignoriši */ }
     const dolje = Object.keys(m.lokalno).length;
-    let tekst = `Usklađeno ${new Date().toLocaleTimeString("bs")}: šihtarica iz tabele ${dolje}, u tabelu ${poslati.length}` + (m.sukoba ? `, sukoba ${m.sukoba} (uzeta tabela)` : "") + ".";
-    try {
-      const a = await appSync(c);
-      tekst += ` Rokovi, raspored, radnici i postavke: iz tabele ${a.dolje}, u tabelu ${a.gore}` + (a.preveliko ? `, ${a.preveliko} prevelikih preskočeno` : "") + ".";
-    } catch (e) {
-      tekst += /nepoznata radnja/.test(errMsg(e)) ? " Rokovi, raspored i radnici se ne sinhronizuju: zalijepi novi kod Apps Scripta (v1.12) i ponovo objavi." : " Rokovi, raspored i radnici: " + errMsg(e);
-    }
-    if (msg) msg.textContent = tekst;
-  } catch (e) {
-    if (msg) msg.textContent = "Sinhronizacija nije uspjela: " + errMsg(e);
-  } finally {
-    sheetBusy = false;
-  }
+    return `Šihtarica: iz tabele ${dolje}, u tabelu ${poslati.length}` + (m.sukoba ? `, sukoba ${m.sukoba} (uzeta tabela)` : "") + ".";
 }
 // Rokovi, plan rada (list Raspored), radnici i postavke (meta): spajanje po stavci, novija izmjena pobjeđuje. Slike ostaju na uređaju (prevelike za tabelu).
 async function appSync(c) {
