@@ -41,3 +41,12 @@ Workflow `.github/workflows/apk.yml` gradi i potpisuje APK pri svakoj promjeni `
 Jednokratno postavi secrete (Settings → Secrets and variables → Actions):
 - `KEYSTORE_BASE64`: postojeći ključ, `base64 -w0 ~/spd-nedim-keystore.jks`. Mora biti isti ključ kao za staru verziju.
 - `KEYSTORE_PASSWORD` (opcionalno, default `spdnedim`).
+
+## Google tabela kao baza (v1.12)
+
+Uz šihtaricu, Apps Script (`google-apps-script/Sihtarica.gs`) sada čuva i:
+
+- list **Rokovi**, list **Raspored** (plan rada) i list **Radnici**: jedan red = jedna stavka, mogu se i ručno uređivati; novi red bez ID-a aplikacija preuzme, a `DA` u koloni „Obriši“ briše stavku;
+- skriveni list `_APP`: postavke i prevoz (meta) te oznake brisanja.
+
+Slike priloga se ne sinhronizuju. Nakon zamjene koda u Apps Scriptu treba ponovo objaviti web aplikaciju (Deploy → Manage deployments → Edit → New version).

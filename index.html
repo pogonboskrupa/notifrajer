@@ -958,8 +958,12 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.11";
+const APP_VERSION = "1.12";
 const CHANGELOG = [
+  { v: "1.12", datum: "14.12.2026", stavke: [
+    "Google tabela je sada baza za sve: pored šihtarice, rokovi, raspored (plan rada) i spisak radnika dobijaju svoje listove (Rokovi, Raspored, Radnici) koje možeš i ručno uređivati, pa su isti na mobitelu i desktopu. Novija izmjena stavke pobjeđuje, a brisanje se prenosi (u tabeli upiši DA u kolonu Obriši). Postavke i prevoz se čuvaju u skrivenom listu. Slike priloga ostaju na uređaju na kojem su dodane.",
+    "Za to treba zalijepiti novi kod u Apps Script (google-apps-script/Sihtarica.gs) i ponovo ga objaviti.",
+  ] },
   { v: "1.11", datum: "13.12.2026", stavke: [
     "Razmaci slijede jednu skalu (8, 16, 24 px): 8 unutar grupe, 24 između grupa, ista margina i isti unutrašnji razmak svih kartica.",
     "Veće površine za dodir: glavna dugmad su visoka 48 px, ostala najmanje 40 px s razmakom od 8 px, a redovi i polja u tabeli šihtarice 40 px.",
@@ -1285,10 +1289,27 @@ function applyOp(op) {
 }
 
 // Svaka izmjena se odmah prikaže i sačuva lokalno, pa se šalje u bazu (ili čeka vezu).
+const APP_KOL = ["rokovi", "plan", "radnici", "meta"];
+const APP_DEL = "mojiRokovi.appDel.v1";
+function appDel(izmjena) {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(APP_DEL) || "{}"); } catch (e) { d = {}; }
+  if (izmjena) { izmjena(d); try { localStorage.setItem(APP_DEL, JSON.stringify(d)); } catch (e) { /* ignoriši */ } }
+  return d;
+}
 function put(path, data) {
+  // Rokovi, plan i radnici nose vrijeme izmjene (_m), a brisanje se pamti, da ih sinhronizacija može spojiti između uređaja.
+  const kol = path.split("/")[0];
+  if (STANDALONE && APP_KOL.includes(kol)) {
+    if (data === null) { if (!sheetApplying) appDel(d => { d[path] = Date.now(); }); }
+    else {
+      data = { ...data, _m: sheetApplying && data._m ? data._m : Date.now() };
+      if (!sheetApplying) appDel(d => { delete d[path]; });
+    }
+  }
   const op = { path, data, tries: 0 };
   applyOp(op);
-  if (STANDALONE) { saveLocal(); renderAll(); nativeSoon(); if (path.startsWith("dani/")) sheetSoon(); return; }
+  if (STANDALONE) { saveLocal(); renderAll(); nativeSoon(); if (path.startsWith("dani/") || APP_KOL.includes(kol)) sheetSoon(); return; }
   state.queue = state.queue.filter(o => o.path !== path);
   state.queue.push(op);
   saveLocal();
@@ -3688,12 +3709,54 @@ async function sheetSync(rucno) {
     }
     try { localStorage.setItem(SHEET_BASE, JSON.stringify({ godina, base: m.base })); } catch (e) { /* ignoriši */ }
     const dolje = Object.keys(m.lokalno).length;
-    if (msg) msg.textContent = `Usklađeno ${new Date().toLocaleTimeString("bs")}: iz tabele ${dolje}, u tabelu ${poslati.length}` + (m.sukoba ? `, sukoba ${m.sukoba} (uzeta tabela)` : "") + ".";
+    let tekst = `Usklađeno ${new Date().toLocaleTimeString("bs")}: šihtarica iz tabele ${dolje}, u tabelu ${poslati.length}` + (m.sukoba ? `, sukoba ${m.sukoba} (uzeta tabela)` : "") + ".";
+    try {
+      const a = await appSync(c);
+      tekst += ` Rokovi, raspored, radnici i postavke: iz tabele ${a.dolje}, u tabelu ${a.gore}` + (a.preveliko ? `, ${a.preveliko} prevelikih preskočeno` : "") + ".";
+    } catch (e) {
+      tekst += /nepoznata radnja/.test(errMsg(e)) ? " Rokovi, raspored i radnici se ne sinhronizuju: zalijepi novi kod Apps Scripta (v1.12) i ponovo objavi." : " Rokovi, raspored i radnici: " + errMsg(e);
+    }
+    if (msg) msg.textContent = tekst;
   } catch (e) {
     if (msg) msg.textContent = "Sinhronizacija nije uspjela: " + errMsg(e);
   } finally {
     sheetBusy = false;
   }
+}
+// Rokovi, plan rada (list Raspored), radnici i postavke (meta): spajanje po stavci, novija izmjena pobjeđuje. Slike ostaju na uređaju (prevelike za tabelu).
+async function appSync(c) {
+  const g = await sheetCall(c, { action: "getapp" });
+  const remote = g.items || {};
+  const del = appDel();
+  const keys = new Set([...Object.keys(remote), ...Object.keys(del)]);
+  for (const kol of APP_KOL) for (const id of Object.keys(state.col[kol] || {})) keys.add(`${kol}/${id}`);
+  const lokalno = [], tabela = {};
+  let preveliko = 0;
+  for (const key of keys) {
+    const [kol, id] = key.split("/");
+    const loc = state.col[kol] && state.col[kol][id];
+    const localTs = loc ? (loc._m || Date.parse(loc.created) || 1) : (del[key] || 0);
+    const R = remote[key];
+    const rm = R ? Number(R.m) || 0 : 0;
+    if (localTs > rm) {
+      if (!loc && !localTs) continue;
+      if (loc) {
+        const { images, ...d } = loc;
+        if (JSON.stringify(d).length > 45000) { preveliko++; continue; }
+        tabela[key] = { d: { ...d, _m: localTs }, m: localTs, x: false };
+      } else tabela[key] = { d: null, m: localTs, x: true };
+    } else if (rm > localTs) lokalno.push([key, kol, id, R, loc]);
+  }
+  sheetApplying = true;
+  try {
+    for (const [key, kol, id, R, loc] of lokalno) {
+      if (R.x) { if (loc) put(key, null); appDel(d => { d[key] = R.m; }); }
+      else put(key, { ...R.d, _m: R.m, images: (loc && loc.images) || [] });
+    }
+  } finally { sheetApplying = false; }
+  const poslati = Object.keys(tabela);
+  if (poslati.length) await sheetCall(c, { action: "setapp", items: tabela });
+  return { dolje: lokalno.length, gore: poslati.length, preveliko };
 }
 const sheetSoon = () => { if (sheetApplying) return; clearTimeout(sheetTimer); sheetTimer = setTimeout(sheetSync, 3000); };
 function initSheet() {
