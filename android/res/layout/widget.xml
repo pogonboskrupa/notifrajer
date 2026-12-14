@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:background="@drawable/widget_bg">
+    <TextView
+        android:id="@+id/tv_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#86D4AC"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:singleLine="true" />
+    <TextView
+        android:id="@+id/tv_sihta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="#E4EBE5"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:singleLine="true" />
+    <TextView
+        android:id="@+id/tv_r1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="#E4EBE5"
+        android:textSize="13sp"
+        android:singleLine="true" />
+    <TextView
+        android:id="@+id/tv_r2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="#E4EBE5"
+        android:textSize="13sp"
+        android:singleLine="true" />
+    <TextView
+        android:id="@+id/tv_r3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="#E4EBE5"
+        android:textSize="13sp"
+        android:singleLine="true" />
+    <TextView
+        android:id="@+id/tv_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="#9FB0A5"
+        android:textSize="11sp"
+        android:singleLine="true" />
+</LinearLayout>

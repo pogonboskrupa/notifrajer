@@ -958,8 +958,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "1.12.1";
+const APP_VERSION = "1.13";
 const CHANGELOG = [
+  { v: "1.13", datum: "15.12.2026", stavke: [
+    "Widget za početni ekran (Android): današnja šihta i tri najbliža otvorena roka, kasneći su crveni. Dodir otvara aplikaciju. Dodaj ga dugim pritiskom na početni ekran → Widgeti → ŠPD Nedim.",
+  ] },
   { v: "1.12.1", datum: "14.12.2026", stavke: [
     "Sinhronizacija rokova, rasporeda i radnika više ne ovisi o šihtarici: ako šihtarica javi grešku, ostalo se svejedno usklađuje. Poruka u Postavkama sada pokazuje koliko stavki ima na uređaju.",
   ] },
@@ -3634,7 +3637,20 @@ function nativeSync() {
       pin: !!t.prikvaceno, at: t.alarmAt && t.alarmAck !== t.alarmAt ? Date.parse(t.alarmAt) || 0 : 0,
     })).filter(i => i.pin || i.at);
     AndroidNotif.sync(JSON.stringify(items));
+    widgetSync();
   } catch (e) { console.error("nativeSync", e); }
+}
+// Widget na početnom ekranu: današnja šihta i najbliži otvoreni rokovi (najkasniji prvi).
+function widgetSync() {
+  if (typeof AndroidNotif.widget !== "function") return;
+  const danas = todayStr(), e = dan(danas);
+  const otvoreni = list("rokovi").filter(t => !t.done).sort((a, b) => (Date.parse(a.due) || Infinity) - (Date.parse(b.due) || Infinity));
+  AndroidNotif.widget(JSON.stringify({
+    dan: danas,
+    sihta: e && e.vrsta ? `Šihta: ${LABEL[e.vrsta] || e.vrsta}` : vikend(danas) ? "Vikend" : "Šihta nije upisana",
+    ukupno: otvoreni.length,
+    rokovi: otvoreni.slice(0, 3).map(t => ({ t: t.title, ms: Date.parse(t.due) || 0 })),
+  }));
 }
 let nativeTimer = 0;
 const nativeSoon = () => { clearTimeout(nativeTimer); nativeTimer = setTimeout(nativeSync, 500); };

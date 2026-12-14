@@ -195,6 +195,9 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void widget(String json) { Widget.save(MainActivity.this, json); }
+
+        @JavascriptInterface
         public String takeCommands() { return Notifs.takeCommands(MainActivity.this); }
     }
 
