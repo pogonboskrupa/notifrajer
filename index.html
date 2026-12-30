@@ -973,8 +973,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "2.1";
+const APP_VERSION = "2.2";
 const CHANGELOG = [
+  { v: "2.2", datum: "30.12.2026", stavke: [
+    "Lista godina u šihtarici ide tri godine unaprijed (sada 2026–2029) i sama se produžava svake nove godine. Ranije godine ostaju u listi.",
+  ] },
   { v: "2.1", datum: "30.12.2026", stavke: [
     "Šihtarica: mjesec i godina se biraju iz padajuće liste iznad tabele, pa se starija godina otvara bez listanja mjesec po mjesec. Strelice rade kao i do sada.",
   ] },
@@ -2612,9 +2615,9 @@ function shift(ym, delta) {
 $("#prev").onclick = () => { state.ym = shift(state.ym, -1); renderCal(); renderRekap(); };
 $("#next").onclick = () => { state.ym = shift(state.ym, 1); renderCal(); renderRekap(); };
 
-// Ponuđene godine: sve koje imaju upisanu šihtu, od 2026. (početak evidencije) do sljedeće.
+// Ponuđene godine: od 2026. (početak evidencije) do tri godine unaprijed, plus sve koje imaju upisanu šihtu.
 function godineSihte() {
-  const g = [2026, new Date().getFullYear() + 1, state.ym.y, ...Object.keys(state.col.dani).map(d => Number(d.slice(0, 4)))];
+  const g = [2026, new Date().getFullYear() + 3, state.ym.y, ...Object.keys(state.col.dani).map(d => Number(d.slice(0, 4)))];
   const od = Math.min(...g), do_ = Math.max(...g);
   return Array.from({ length: do_ - od + 1 }, (_, i) => od + i);
 }
