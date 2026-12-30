@@ -254,7 +254,10 @@ ul.cards{list-style:none;margin:0;padding:0;background:var(--surface);border:1px
 
 /* Šihtarica */
 .monthbar{display:flex;align-items:center;gap:var(--s1)}
-.monthbar h2{text-transform:capitalize;flex:1;text-align:center;font-size:1.15rem}
+.mj-izbor{flex:1;display:flex;justify-content:center;gap:4px;min-width:0}
+.mj-izbor select{width:auto;min-width:0;padding-inline:4px;font-weight:700;font-size:1rem}
+#godina{flex:none}
+@media (max-width:360px){.monthbar{gap:4px}.monthbar button{width:40px}.mj-izbor select{font-size:.85rem;padding-inline:0}}
 .monthbar button{width:44px;padding:0;font-size:1.2rem}
 .calbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
 .calbar .sm[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -610,7 +613,7 @@ footer{display:none}
     <div class="panel" id="kalPanel">
       <div class="monthbar">
         <button type="button" id="prev" aria-label="Prethodni mjesec">‹</button>
-        <h2 id="mjesec"></h2>
+        <div class="mj-izbor"><select id="mjesec" aria-label="Mjesec"></select><select id="godina" aria-label="Godina"></select></div>
         <button type="button" id="next" aria-label="Sljedeći mjesec">›</button>
       </div>
       <div class="calbar"><button type="button" class="sm" id="selToggle" aria-pressed="false">Označi dane</button><span class="small muted">Dodir na vrstu mijenja vrstu, dodir na dan otvara unos</span></div>
@@ -970,8 +973,11 @@ const COLS = ["rokovi","dani","plan","radnici","meta"];
 
 // Verzije: kod svake izmjene povećaj APP_VERSION (MAJOR.MINOR: nova funkcija = MINOR, veća promjena = MAJOR),
 // dodaj stavku na vrh liste i uskladi android/build.sh (VERSION_NAME; VERSION_CODE se samo povećava). Brojanje počinje od 1.0; 3.x i ranije je historija.
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.1";
 const CHANGELOG = [
+  { v: "2.1", datum: "30.12.2026", stavke: [
+    "Šihtarica: mjesec i godina se biraju iz padajuće liste iznad tabele, pa se starija godina otvara bez listanja mjesec po mjesec. Strelice rade kao i do sada.",
+  ] },
   { v: "2.0", datum: "23.12.2026", stavke: [
     "Potpuno nov izgled, a aplikacija se otvara na novom tabu Danas: današnja šihta (vrsta jednim dodirom, napomena i zadatak), sedmica od ponedjeljka do nedjelje, najbliži i prikvačeni rokovi, plan i odsustva za danas i sljedeći radni dan, te mjesec i godišnji odmor.",
     "Neupisani radni dani su ponuđeni na Danas: dodirni dan i izaberi vrstu.",
@@ -2301,7 +2307,7 @@ function spremiDan(datum, napomena, zadatak, uradjeno) {
 function renderCal() {
   const { y, m } = state.ym;
   if (unosUToku) { renderSazetak(y, m, new Date(y, m, 0).getDate()); return; }
-  $("#mjesec").textContent = fmtMonth(y, m);
+  renderIzbor(y, m);
   const cal = $("#cal");
   cal.replaceChildren();
   cal.className = "dtab";
@@ -2605,6 +2611,25 @@ function shift(ym, delta) {
 }
 $("#prev").onclick = () => { state.ym = shift(state.ym, -1); renderCal(); renderRekap(); };
 $("#next").onclick = () => { state.ym = shift(state.ym, 1); renderCal(); renderRekap(); };
+
+// Ponuđene godine: sve koje imaju upisanu šihtu, od 2026. (početak evidencije) do sljedeće.
+function godineSihte() {
+  const g = [2026, new Date().getFullYear() + 1, state.ym.y, ...Object.keys(state.col.dani).map(d => Number(d.slice(0, 4)))];
+  const od = Math.min(...g), do_ = Math.max(...g);
+  return Array.from({ length: do_ - od + 1 }, (_, i) => od + i);
+}
+function renderIzbor(y, m) {
+  const opcija = (v, t) => { const o = el("option", null, t); o.value = String(v); return o; };
+  $("#mjesec").replaceChildren(...MJESECI.map((t, i) => opcija(i + 1, t)));
+  $("#godina").replaceChildren(...godineSihte().map(g => opcija(g, String(g))));
+  $("#mjesec").value = String(m);
+  $("#godina").value = String(y);
+}
+for (const id of ["#mjesec", "#godina"]) $(id).onchange = () => {
+  state.ym = { y: Number($("#godina").value), m: Number($("#mjesec").value) };
+  renderCal();
+  renderRekap();
+};
 
 // ---------- Mjesečni izvještaj ----------
 
